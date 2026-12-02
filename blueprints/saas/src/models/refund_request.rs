@@ -1,7 +1,7 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::{Orm, RowSnapshot};
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
 #[orm(table = "refund_requests")]
 pub struct RefundRequest {
     pub id: i32,
@@ -12,6 +12,8 @@ pub struct RefundRequest {
     pub status: String,
     pub created_at: String,
     pub updated_at: String,
+    #[sqlx(skip)]
+    pub snapshot: RowSnapshot,
 }
 
 impl NexusModel for RefundRequest {
@@ -47,11 +49,6 @@ impl NexusModel for RefundRequest {
 }
 
 fn readonly(name: &'static str, label: &'static str, kind: FieldKind, hidden: bool) -> FieldMeta {
-    FieldMeta {
-        name,
-        label,
-        kind,
-        hidden,
-        readonly: true,
-    }
+    let meta = FieldMeta::new(name, label, kind).readonly();
+    if hidden { meta.hidden() } else { meta }
 }

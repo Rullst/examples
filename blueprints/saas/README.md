@@ -1,6 +1,6 @@
-# Rullst SaaS blueprint: audited test and live checkout (`v13.0.0-alpha.3`)
+# Rullst SaaS blueprint: audited test and live checkout (`v13.0.0-rc.2`)
 
-This Rullst `13.0.0-alpha.3` example separates three concerns that the public Showcase
+This Rullst `13.0.0-rc.2` example separates three concerns that the public Showcase
 must not blur:
 
 - the Showcase is a public, deterministic adapter catalogue;
@@ -50,15 +50,15 @@ is maintained in
 
 ## Adapter inventory
 
-Rullst Capital `13.0.0-alpha.3` exports **2 incoming billing adapters** (`StripeProvider` and `InfinitePayProvider`). The 9 deprecated v12 adapters (`Paddle`, `Lemon Squeezy`, `Polar`, `Razorpay`, `Mercado Pago`, `Alipay`, `Coinbase Commerce`, `PicPay`, `Wise`), payout provider contracts, and the Brazilian NFS-e fiscal module have been permanently removed in v13.0.
+Rullst Capital `13.0.0-rc.2` exports **2 incoming billing adapters** (`StripeProvider` and `InfinitePayProvider`). The 9 deprecated v12 adapters (`Paddle`, `Lemon Squeezy`, `Polar`, `Razorpay`, `Mercado Pago`, `Alipay`, `Coinbase Commerce`, `PicPay`, `Wise`), payout provider contracts, and the Brazilian NFS-e fiscal module have been permanently removed in v13.0.
 
 > [!IMPORTANT]
-> **Rullst 13.0.0-alpha.3 Gateway & Mail Consolidation (`rullst-capital` / `rullst-mail`)**
-> * **Rullst Capital `13.0.0-alpha.3`:** Permanently removed the 9 legacy v12 adapters and NFS-e (`V13-CAPITAL-REMOVED`), retaining **only `StripeProvider` and `InfinitePayProvider`**.
-> * **Rullst Mail `13.0.0-alpha.3`:** Removed SendGrid, Postmark, Mailjet, and Mailtrap, maintaining **only Resend, AWS SES, SendPulse, and SMTP** (`V13-MAIL-REMOVED`).
+> **Rullst 13.0.0-rc.2 Gateway & Mail Consolidation (`rullst-capital` / `rullst-mail`)**
+> * **Rullst Capital `13.0.0-rc.2`:** Permanently removed the 9 legacy v12 adapters and NFS-e (`V13-CAPITAL-REMOVED`), retaining **only `StripeProvider` and `InfinitePayProvider`**.
+> * **Rullst Mail `13.0.0-rc.2`:** Removed SendGrid, Postmark, Mailjet, and Mailtrap, maintaining **only Resend, AWS SES, SendPulse, and SMTP** (`V13-MAIL-REMOVED`).
 > * Production SaaS applications on Rullst v13 consolidate around **Stripe** (with **InfinitePay** available as an experimental fail-closed adapter).
 
-| Adapter | Audited v13.0.0-alpha.3 status | Important constraint |
+| Adapter | Audited v13.0.0-rc.2 status | Important constraint |
 | --- | --- | --- |
 | Stripe | One-time test and application-owned live path implemented | Test and live data, keys, webhooks, databases and Price IDs remain separate. |
 | InfinitePay | Experimental / fail-closed (`UnsupportedOperation` for plan-only checkout) | Plan-only `create_checkout_session` and unverified body-only webhooks fail closed; requires an explicit item/order contract before live activation. |
@@ -355,10 +355,7 @@ reconciliation, private paid-artifact delivery and backup automation. The
 operator must still provision production resources, test a backup restore,
 configure monitoring/alerts, review the actual public seller identity and
 document the operator process for correction/closure/deletion requests. The
-authenticated dashboard already provides a private JSON data export. Rullst `13.0.0-alpha.3` still
-lacks a typed one-time Capital contract, so this Stripe integration remains
-application-owned and must not be presented as proof that every exported
-gateway is live-ready.
+authenticated dashboard already provides a private JSON data export. In Rullst `13.0.0-rc.2`, this Stripe integration remains application-owned (validated end-to-end against Stripe's Checkout and webhook reconciliation contract) and must not be presented as proof that every exported gateway is live-ready.
 
 The live `Rullst Founding Customer` certificate is issued to every reconciled
 live purchase without a quantity cap. Sandbox certificates are never upgraded

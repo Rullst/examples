@@ -226,9 +226,6 @@ document.addEventListener('DOMContentLoaded', () => {
     .nest_axum("/studio", studio_router)
     .merge_axum(rullst::health::health_router())
     .layer(rullst::server::from_fn(showcase::shell))
-    // Forms need a token in development too; the framework deduplicates this
-    // middleware when its production security baseline is also installed.
-    .layer(rullst::server::from_fn(rullst::security::csrf_middleware))
     .layer(rullst::server::Extension(
         rullst::nexus::NexusVerifiedTls::from_trusted_tls_termination(),
     ));

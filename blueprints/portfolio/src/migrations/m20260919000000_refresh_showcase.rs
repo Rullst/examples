@@ -39,31 +39,31 @@ impl Migration for RefreshShowcase {
                 "Rullst",
                 "Explore the Rullst framework and its ecosystem for building Rust web applications.",
                 "https://rullst.win/",
-                "Rust, Rullst v13.0.0-alpha.3, Web framework",
+                "Rust, Rullst v13.0.0-rc.2, Web framework",
             ),
             (
                 "Rullst LMS Showcase",
                 "A learning platform demo with a course catalog, lessons, and shared access to Nexus and Studio. Visit Rullst Academy for the full learning experience.",
                 "https://lms.rullst.win",
-                "Rust, LMS, Rullst v13.0.0-alpha.3",
+                "Rust, LMS, Rullst v12.3.0",
             ),
             (
                 "Rullst Portfolio Showcase",
                 "This portfolio: a server-rendered Rust application with a database-backed profile, project catalog, Nexus CMS, and optional Career Copilot.",
                 "https://portfolio.rullst.win",
-                "Rust, HTMX, Portfolio, Rullst v13.0.0-alpha.3",
+                "Rust, HTMX, Portfolio, Rullst v13.0.0-rc.2",
             ),
             (
                 "Rullst Framework Showcase",
-                "Explore interactive framework demos, developer tools, and integrations built with Rullst v13.0.0-alpha.3.",
+                "Explore interactive framework demos, developer tools, and integrations built with Rullst v12.3.0.",
                 "https://showcase.rullst.win",
-                "Rust, HTMX, Developer tools, Rullst v13.0.0-alpha.3",
+                "Rust, HTMX, Developer tools, Rullst v12.3.0",
             ),
             (
                 "Rullst SaaS Showcase",
                 "Explore a SaaS blueprint and its application flows, built with the Rullst framework.",
                 "https://saas.rullst.win",
-                "Rust, SaaS, Rullst v13.0.0-alpha.3",
+                "Rust, SaaS, Rullst v13.0.0-rc.2",
             ),
         ];
         for (index, (title, description, url, tags)) in projects.iter().enumerate() {

@@ -1,7 +1,7 @@
 # Rullst v12.3.0 build of the shared `blueprint-ai` crate.
 #
 # The Showcase (root) and LMS examples still target Rullst 12.3.0, while
-# Portfolio and SaaS target 13.0.0-alpha.3. Mixing both major versions in one
+# Portfolio and SaaS target 13.0.0-rc.2. Mixing both major versions in one
 # dependency graph produces two incompatible `rullst-nexus` types, so this
 # manifest compiles the exact same sources from `../blueprint-ai` against v12.
 # Remove this crate once Showcase and LMS are upgraded to Rullst v13.

@@ -1605,6 +1605,7 @@ mod tests {
             last_reconciled_at: None,
             created_at: "2026-09-17T00:00:00Z".to_owned(),
             updated_at: "2026-09-17T00:00:00Z".to_owned(),
+            snapshot: rullst::db::RowSnapshot::default(),
         }
     }
 

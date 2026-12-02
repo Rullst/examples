@@ -1,7 +1,7 @@
-//! Audited view of the adapters exported by `rullst-capital` 13.0.0-alpha.3.
+//! Audited view of the adapters exported by `rullst-capital` 13.0.0-rc.2.
 //!
 //! Note on framework lifecycle:
-//! In Rullst 13.0.0-alpha.3, the 9 deprecated v12 adapters (Paddle, Lemon Squeezy,
+//! In Rullst 13.0.0-rc.2, the 9 deprecated v12 adapters (Paddle, Lemon Squeezy,
 //! Polar, Razorpay, Mercado Pago, Alipay, Coinbase Commerce, PicPay, Wise) and NFS-e
 //! were removed, keeping ONLY Stripe and InfinitePay.
 //! "Exported" is deliberately not synonymous with "safe live checkout".
@@ -35,14 +35,14 @@ pub const GATEWAYS: [GatewayInfo; 2] = [
         name: "Stripe",
         kind: GatewayKind::Billing,
         status: LiveCheckoutStatus::Enabled,
-        test_note: "Audited primary gateway in Rullst v13.0.0-alpha.3. The application-owned path verifies an active one-time BRL 1.00 Price and reconciles signed webhooks.",
+        test_note: "Audited primary gateway in Rullst v13.0.0-rc.2. The application-owned path verifies an active one-time BRL 1.00 Price and reconciles signed webhooks.",
     },
     GatewayInfo {
         id: "infinitepay",
         name: "InfinitePay",
         kind: GatewayKind::Billing,
         status: LiveCheckoutStatus::ExperimentalFailClosed,
-        test_note: "Experimental adapter retained in rullst-capital 13.0.0-alpha.3; live checkout and callbacks remain fail-closed (UnsupportedOperation).",
+        test_note: "Experimental adapter retained in rullst-capital 13.0.0-rc.2; live checkout and callbacks remain fail-closed (UnsupportedOperation).",
     },
 ];
 

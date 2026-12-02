@@ -1,7 +1,7 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::{Orm, RowSnapshot};
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
 #[orm(table = "users")]
 pub struct User {
     pub id: i32,
@@ -13,6 +13,8 @@ pub struct User {
     pub oauth_id: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    #[sqlx(skip)]
+    pub snapshot: RowSnapshot,
 }
 
 impl User {
@@ -36,62 +38,16 @@ impl NexusModel for User {
     }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta {
-                name: "id",
-                label: "ID",
-                kind: FieldKind::Number,
-                hidden: true,
-                readonly: true,
-            },
-            FieldMeta {
-                name: "name",
-                label: "Name",
-                kind: FieldKind::Text,
-                hidden: false,
-                readonly: false,
-            },
-            FieldMeta {
-                name: "email",
-                label: "Email",
-                kind: FieldKind::Text,
-                hidden: false,
-                readonly: false,
-            },
-            FieldMeta {
-                name: "password_hash",
-                label: "Password Hash",
-                kind: FieldKind::Text,
-                hidden: true,
-                readonly: false,
-            },
-            FieldMeta {
-                name: "oauth_provider",
-                label: "OAuth Provider",
-                kind: FieldKind::Text,
-                hidden: false,
-                readonly: false,
-            },
-            FieldMeta {
-                name: "oauth_id",
-                label: "OAuth ID",
-                kind: FieldKind::Text,
-                hidden: false,
-                readonly: false,
-            },
-            FieldMeta {
-                name: "created_at",
-                label: "Created At",
-                kind: FieldKind::Text,
-                hidden: false,
-                readonly: true,
-            },
-            FieldMeta {
-                name: "updated_at",
-                label: "Updated At",
-                kind: FieldKind::Text,
-                hidden: false,
-                readonly: true,
-            },
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
+            FieldMeta::new("name", "Name", FieldKind::Text),
+            FieldMeta::new("email", "Email", FieldKind::Text),
+            FieldMeta::new("password_hash", "Password Hash", FieldKind::Text).hidden(),
+            FieldMeta::new("oauth_provider", "OAuth Provider", FieldKind::Text),
+            FieldMeta::new("oauth_id", "OAuth ID", FieldKind::Text),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

@@ -47,7 +47,7 @@ pub(crate) fn get_csrf_token(headers: &HeaderMap) -> String {
                 cookie
                     .trim()
                     .strip_prefix("rullst_csrf=")
-                    .map(ToOwned::to_owned)
+                    .and_then(rullst::security::mask_csrf_token)
             })
         })
         .unwrap_or_default()
@@ -218,6 +218,7 @@ pub async fn register_submit(
         oauth_id: None,
         created_at: String::new(),
         updated_at: String::new(),
+        snapshot: rullst::db::RowSnapshot::default(),
     };
     let original_id = user.id;
     let mut transaction = match rullst::db::Orm::begin_transaction().await {

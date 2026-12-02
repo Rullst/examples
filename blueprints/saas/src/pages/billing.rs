@@ -243,9 +243,9 @@ fn gateway_matrix() -> Markup {
     html! {
         <section class="gateway-section" aria-labelledby="gateway-heading">
             <div class="section-heading">
-                <p class="eyebrow">"Rullst Capital 13.0.0-alpha.3"</p>
+                <p class="eyebrow">"Rullst Capital 13.0.0-rc.2"</p>
                 <h2 id="gateway-heading">"Adapter capability matrix"</h2>
-                <p>"Rullst v13.0.0-alpha.3 removed the 9 deprecated v12 billing and payout adapters (Paddle, Lemon Squeezy, Polar, Razorpay, Mercado Pago, Alipay, Coinbase Commerce, PicPay, Wise) and NFS-e, retaining only Stripe and the experimental fail-closed InfinitePay adapter."</p>
+                <p>"Rullst v13.0.0-rc.2 removed the 9 deprecated v12 billing and payout adapters (Paddle, Lemon Squeezy, Polar, Razorpay, Mercado Pago, Alipay, Coinbase Commerce, PicPay, Wise) and NFS-e, retaining only Stripe and the experimental fail-closed InfinitePay adapter."</p>
             </div>
             <div class="table-scroll" tabindex="0">
                 <table>
@@ -337,7 +337,7 @@ window.addEventListener('pageshow', reset);
                     { pricing_navbar(csrf_token, state.signed_in, live, state.production_deployment) }
                     <header class="header">
                         <span class="badge">"Rullst SaaS Showcase"</span>
-                        <p class="framework-credit">"Built entirely with Rullst v13.0.0-alpha.3"</p>
+                        <p class="framework-credit">"Built entirely with Rullst v13.0.0-rc.2"</p>
                         <h1>{heading}</h1>
                         <p class="subtitle">{subtitle}</p>
                     </header>
