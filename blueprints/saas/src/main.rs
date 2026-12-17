@@ -126,7 +126,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             ),
         )
         .route(
-            "/billing/webhook",
+            controllers::billing_controller::WEBHOOK_PATH,
             rullst::routing::post(controllers::billing_controller::webhook_handler),
         )
         .route(
@@ -160,7 +160,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("📊 Rullst Studio running on http://127.0.0.1:5555");
     }
     println!("🚀 SaaS server starting on port 3000...");
-    Server::new(router).run(3000).await?;
+    Server::new(router)
+        .with_machine_endpoints(controllers::billing_controller::configured_webhook_endpoints()?)
+        .run(3000)
+        .await?;
 
     Ok(())
 }

@@ -3,7 +3,12 @@ use crate::models::user::User;
 use crate::pages::billing::{self, PaymentPageState};
 use reqwest::{Client, Response as HttpResponse, Url};
 use rullst::db::{Orm, sqlx};
-use rullst::server::{Extension, Form, HeaderMap, IntoResponse, Redirect, Response, StatusCode};
+use rullst::security::{
+    MachineEndpoint, MachineEndpointError, MachineEndpointPolicy, MachineRequestVerifier,
+};
+use rullst::server::{
+    Body, Extension, Form, HeaderMap, IntoResponse, Method, Redirect, Request, Response, StatusCode,
+};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -384,6 +389,60 @@ fn verify_stripe_signature(
     let now = i64::try_from(now.as_secs())
         .map_err(|_| BillingConfigError::new("system clock value is unsupported"))?;
     verify_stripe_signature_at(payload, signature_header, webhook_secret, now)
+}
+
+/// The route Stripe delivers events to.
+pub const WEBHOOK_PATH: &str = "/billing/webhook";
+
+/// Checks the `Stripe-Signature` of a delivery to [`WEBHOOK_PATH`] before the
+/// WAF's body rules (Rullst 13.1), so text a payer typed into a signed event,
+/// such as a customer name, is not refused as an attack. An unsigned or
+/// wrongly signed delivery gets `401`. `webhook_handler` still checks the
+/// signature, mode, replay and payload before acting.
+struct StripeWebhookSignature {
+    webhook_secret: String,
+}
+
+#[rullst::async_trait]
+impl MachineRequestVerifier for StripeWebhookSignature {
+    async fn verify(&self, request: Request) -> Result<Request, MachineEndpointError> {
+        let (parts, body) = request.into_parts();
+        let mut values = parts.headers.get_all("stripe-signature").iter();
+        let (Some(signature), None) = (values.next(), values.next()) else {
+            return Err(MachineEndpointError::Unauthorized);
+        };
+        let signature = signature
+            .to_str()
+            .map_err(|_| MachineEndpointError::Unauthorized)?;
+        let body = rullst::web::axum::body::to_bytes(body, MAX_WEBHOOK_BYTES)
+            .await
+            .map_err(|_| MachineEndpointError::Unauthorized)?;
+        verify_stripe_signature(&body, signature, &self.webhook_secret)
+            .map_err(|_| MachineEndpointError::Unauthorized)?;
+        Ok(Request::from_parts(parts, Body::from(body)))
+    }
+}
+
+/// The routes `Server` authenticates before its WAF and CSRF checks: the
+/// Stripe webhook, verified with `webhook_secret`. With billing disabled the
+/// secret is empty and every delivery is refused.
+pub fn webhook_endpoints(
+    webhook_secret: &str,
+) -> Result<MachineEndpointPolicy, MachineEndpointError> {
+    let verifier = StripeWebhookSignature {
+        webhook_secret: webhook_secret.to_owned(),
+    };
+    MachineEndpointPolicy::new(vec![MachineEndpoint::signed_webhook(
+        Method::POST,
+        WEBHOOK_PATH,
+        verifier,
+    )?])
+}
+
+/// [`webhook_endpoints`] for the configured `STRIPE_WEBHOOK_SECRET`.
+pub fn configured_webhook_endpoints() -> Result<MachineEndpointPolicy, Box<dyn std::error::Error>> {
+    let config = billing_config()?;
+    Ok(webhook_endpoints(&config.webhook_secret)?)
 }
 
 fn provider_http_client() -> Result<Client, BillingConfigError> {
@@ -1812,6 +1871,70 @@ mod tests {
                 timestamp + STRIPE_WEBHOOK_TOLERANCE_SECONDS as i64 + 1,
             )
             .is_err()
+        );
+    }
+
+    /// Sends a webhook delivery through the production security baseline,
+    /// with the signed-webhook machine endpoint installed as `main` does.
+    async fn production_webhook(body: &str, signature: Option<String>) -> StatusCode {
+        use rullst::config::{Environment, SecurityConfig};
+        use rullst::web::tower::ServiceExt;
+        let secret = "whsec_example_value_long_enough";
+        let app = rullst::web::axum::Router::new().route(
+            WEBHOOK_PATH,
+            rullst::web::axum::routing::post(|| async { StatusCode::ACCEPTED }),
+        );
+        let app = rullst::security::apply_security_baseline_with_machine_endpoints(
+            app,
+            SecurityConfig::default(),
+            Environment::Production,
+            webhook_endpoints(secret).expect("machine endpoints"),
+        )
+        .expect("security baseline");
+        let mut request = rullst::web::axum::http::Request::post(WEBHOOK_PATH)
+            .header("host", "localhost:3000")
+            .header("content-type", "application/json");
+        if let Some(signature) = signature {
+            request = request.header("stripe-signature", signature);
+        }
+        let mut request = request
+            .body(Body::from(body.to_owned()))
+            .expect("webhook request");
+        request
+            .extensions_mut()
+            .insert(rullst::extract::ConnectInfo(std::net::SocketAddr::from((
+                [127, 0, 0, 1],
+                40_000,
+            ))));
+        app.oneshot(request).await.expect("response").status()
+    }
+
+    fn stripe_signature(body: &str, secret: &str) -> String {
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("clock")
+            .as_secs();
+        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret.as_bytes());
+        let tag = ring::hmac::sign(&key, format!("{timestamp}.{body}").as_bytes());
+        format!("t={timestamp},v1={}", hex::encode(tag.as_ref()))
+    }
+
+    #[tokio::test]
+    async fn the_waf_does_not_refuse_a_signed_webhook_with_payer_text() {
+        let body = r#"{"id":"evt_1","data":{"object":{"customer_details":{"name":"ACME; cat food x'--"}}}}"#;
+        let signed = stripe_signature(body, "whsec_example_value_long_enough");
+        assert_eq!(
+            production_webhook(body, Some(signed)).await,
+            StatusCode::ACCEPTED
+        );
+        let forged = stripe_signature(body, "whsec_a_different_secret_value");
+        assert_eq!(
+            production_webhook(body, Some(forged)).await,
+            StatusCode::UNAUTHORIZED
+        );
+        assert_eq!(
+            production_webhook(body, None).await,
+            StatusCode::UNAUTHORIZED
         );
     }
 }
