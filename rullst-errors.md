@@ -362,6 +362,8 @@ Already reported upstream and only referenced here:
 
 ### RULLST-006 — The upgrade checklist for a 13.0.0-rc.2 project is the rc.1 one
 
+Issue: https://github.com/Rullst/Rullst/issues/1010
+
 **Classification:** wrong documentation link in the upgrade tool.
 **Affected package:** `cargo-rullst` 13.1.0-rc.1
 (`src/generators/build/upgrade/report.rs`, `checklist()`).
@@ -397,6 +399,9 @@ section whenever the target is 13.1 or newer. Fix it together with #1006, in
 the same function, and add a test per prerelease (`rc.1`, `rc.2`, `13.0.0`).
 
 ### Related observations (improvements, not defects)
+
+Issues: https://github.com/Rullst/Rullst/issues/1011 (the upgrade report) and
+https://github.com/Rullst/Rullst/issues/1012 (the WAF documentation).
 
 - **Hidden earlier findings concealed a real break.** For an rc.2 project the
   tool applies only rules introduced after rc.2 and prints `findings hidden: 29`.
