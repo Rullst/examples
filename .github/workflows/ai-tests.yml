@@ -18,6 +18,29 @@ jobs:
           - crates/blueprint-ai/Cargo.toml
           - blueprints/lms/Cargo.toml
           - blueprints/portfolio/Cargo.toml
+          - blueprints/saas/Cargo.toml
+        include:
+          # The SaaS migration test needs an empty PostgreSQL database.
+          - manifest: blueprints/saas/Cargo.toml
+            postgres_image: postgres:18-alpine
+            database_url: postgres://rullst_ci:rullst_ci_password@localhost:5432/rullst_saas_ci
+            require_database_tests: 'true'
+    services:
+      postgres:
+        # An empty image skips the service for the other manifests.
+        image: ${{ matrix.postgres_image || '' }}
+        env:
+          # Throwaway credentials for a database that exists only during the job.
+          POSTGRES_USER: rullst_ci
+          POSTGRES_PASSWORD: rullst_ci_password
+          POSTGRES_DB: rullst_saas_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rullst_ci -d rullst_saas_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -25,4 +48,7 @@ jobs:
         with:
           key: ${{ matrix.manifest }}
       - run: cargo test --manifest-path ${{ matrix.manifest }} --all-targets -j 2
+        env:
+          SAAS_TEST_DATABASE_URL: ${{ matrix.database_url }}
+          SAAS_REQUIRE_DATABASE_TESTS: ${{ matrix.require_database_tests }}
       - run: node --check crates/blueprint-ai/static/admin.js

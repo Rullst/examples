@@ -220,6 +220,16 @@ from the release container. Do not set `NEXUS_TRUSTED_TLS_TERMINATION` for a
 direct local HTTP listener: release-mode Basic Auth must fail closed unless a
 reviewed deployment boundary has actually terminated TLS.
 
+`cargo test` also runs every migration against PostgreSQL and registers a user
+when `SAAS_TEST_DATABASE_URL` points to an empty, throwaway database; without
+it, that test is skipped. CI (`.github/workflows/ai-tests.yml`) provides one.
+
+The `created_at`/`updated_at` columns stay `TEXT`, as Rullst 12 created them
+in staging and production. Since Rullst 13.0.0-alpha.3, `timestamps()` creates
+`TIMESTAMPTZ` on a fresh database, which the models' `String` fields cannot
+write or read; migration `m20261217000008_keep_text_timestamps` converts those
+columns to `TEXT` and changes nothing on a database that already has `TEXT`.
+
 ## Stripe staging setup
 
 1. In the Stripe Dashboard account picker, select **Switch to sandbox** and
