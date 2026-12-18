@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # Rullst Framework - Optimized OCI Containerfile
 # Powered by cargo-chef for blazing-fast layer caching (< 30s rebuilds)
 # Compatible with Podman, Buildah, and Docker
@@ -7,7 +7,7 @@
 # ------------------------------------------------------------------------------
 # Stage 1: Cargo Chef Base
 # ------------------------------------------------------------------------------
-FROM lukemathwalker/cargo-chef:latest-rust-1.98-bookworm AS chef
+FROM lukemathwalker/cargo-chef:latest-rust-1.100-bookworm AS chef
 WORKDIR /app
 
 # ------------------------------------------------------------------------------
@@ -22,12 +22,14 @@ RUN cargo chef prepare --recipe-path recipe.json
 # ------------------------------------------------------------------------------
 FROM chef AS builder
 COPY --from=planner /app/recipe.json recipe.json
-# Cook dependencies - this layer is cached unless Cargo.toml or Cargo.lock change
-RUN cargo chef cook --release --recipe-path recipe.json
+# cargo-chef does not include this standalone path dependency in its recipe.
+COPY crates/blueprint-ai /app/crates/blueprint-ai
+# Changes to the shared crate must also invalidate this cached layer.
+RUN cargo chef cook --release --locked --recipe-path recipe.json
 
 # Build the application source code
 COPY . .
-RUN cargo build --release --bin rullst-blog-example
+RUN cargo build --release --locked --bin rullst-blog-example
 
 # ------------------------------------------------------------------------------
 # Stage 4: Minimal Production Runtime
@@ -45,8 +47,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy compiled binary from builder
 COPY --from=builder /app/target/release/rullst-blog-example /app/rullst-blog-example
 
-# Copy assets and static resources
-COPY templates /app/templates
+# Static files served from disk (icons) and the project settings read at start-up
+# (`[app] behavior`, `[security] csp`). Pages, styles and scripts are compiled in.
 COPY static /app/static
 COPY Rullst.toml /app/Rullst.toml
 
@@ -54,9 +56,12 @@ COPY Rullst.toml /app/Rullst.toml
 RUN mkdir -p /app/data && chown -R 1000:1000 /app
 VOLUME ["/app/data"]
 
+ENV HOST="0.0.0.0"
 ENV PORT=3000
+ENV APP_ENV="production"
 ENV RUST_LOG="info,rullst=info"
 ENV DATABASE_URL="sqlite:///app/data/blog.db"
+ENV NEXUS_ADMIN_USERNAME="rullst_admin"
 
 EXPOSE 3000
 
@@ -64,3 +69,4 @@ EXPOSE 3000
 USER 1000:1000
 
 CMD ["/app/rullst-blog-example"]
+

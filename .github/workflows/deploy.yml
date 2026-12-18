@@ -28,7 +28,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Verify application and shared AI boundaries
         run: |
-          cargo test --all-targets -j 2
+          cargo test --all-targets --locked -j 2
           cargo test --manifest-path crates/blueprint-ai/Cargo.toml -j 2
           node --check crates/blueprint-ai/static/admin.js
           node --check scripts/browser-admin-smoke.mjs

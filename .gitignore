@@ -38,3 +38,6 @@ src-tauri/target/
 
 # Buyer-only SaaS artifacts are uploaded to private storage, never committed.
 blueprints/saas/private-artifacts/
+
+# The application ships its lock file.
+!/Cargo.lock

@@ -7,7 +7,7 @@
 # ------------------------------------------------------------------------------
 # Stage 1: Cargo Chef Base
 # ------------------------------------------------------------------------------
-FROM lukemathwalker/cargo-chef:latest-rust-1.98-bookworm AS chef
+FROM lukemathwalker/cargo-chef:latest-rust-1.100-bookworm AS chef
 WORKDIR /app
 
 # ------------------------------------------------------------------------------
@@ -24,14 +24,12 @@ FROM chef AS builder
 COPY --from=planner /app/recipe.json recipe.json
 # cargo-chef does not include this standalone path dependency in its recipe.
 COPY crates/blueprint-ai /app/crates/blueprint-ai
-# Showcase still targets Rullst v12: this manifest compiles the shared sources above.
-COPY crates/blueprint-ai-v12 /app/crates/blueprint-ai-v12
 # Changes to the shared crate must also invalidate this cached layer.
-RUN cargo chef cook --release --recipe-path recipe.json
+RUN cargo chef cook --release --locked --recipe-path recipe.json
 
 # Build the application source code
 COPY . .
-RUN cargo build --release --bin rullst-blog-example
+RUN cargo build --release --locked --bin rullst-blog-example
 
 # ------------------------------------------------------------------------------
 # Stage 4: Minimal Production Runtime
@@ -49,8 +47,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy compiled binary from builder
 COPY --from=builder /app/target/release/rullst-blog-example /app/rullst-blog-example
 
-# Copy assets and static resources
-COPY templates /app/templates
+# Static files served from disk (icons) and the project settings read at start-up
+# (`[app] behavior`, `[security] csp`). Pages, styles and scripts are compiled in.
 COPY static /app/static
 COPY Rullst.toml /app/Rullst.toml
 
