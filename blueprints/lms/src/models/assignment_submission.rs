@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "assignment_submissions")]
 pub struct AssignmentSubmission {
     pub id: i32,
@@ -24,16 +25,16 @@ impl NexusModel for AssignmentSubmission {
     fn nexus_icon() -> &'static str { "📨" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "submission_key", label: "Submission Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "assignment_id", label: "Assignment", kind: FieldKind::ForeignKey { table: "assignments", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "actor_user_id", label: "Actor", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "attempt_number", label: "Attempt", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "content_text", label: "Submission", kind: FieldKind::Textarea, hidden: true, readonly: true },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "Status", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "submitted_at_epoch", label: "Submitted Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("submission_key", "Submission Key", FieldKind::Text).readonly(),
+            FieldMeta::new("assignment_id", "Assignment", FieldKind::ForeignKey { table: "assignments", label_col: "title" }).readonly(),
+            FieldMeta::new("actor_user_id", "Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("attempt_number", "Attempt", FieldKind::Number).readonly(),
+            FieldMeta::new("content_text", "Submission", FieldKind::Textarea).hidden().readonly(),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
+            FieldMeta::new("status", "Status", FieldKind::Text).readonly(),
+            FieldMeta::new("submitted_at_epoch", "Submitted Epoch", FieldKind::Number).readonly(),
         ]
     }
 }

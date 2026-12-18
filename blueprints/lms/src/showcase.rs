@@ -20,9 +20,9 @@ pub fn hero() -> String {
     }
     format!(
         r#"<section class="showcase-hero" aria-labelledby="showcase-title">
-      <div><span class="showcase-badge">Built entirely with Rullst v12</span>
+      <div><span class="showcase-badge">Built entirely with Rullst v13</span>
       <h2 id="showcase-title">A simple showcase. A world of possibilities.</h2>
-      <p>This is a simple LMS showcase built entirely with Rullst v12. For the real learning experience, visit <strong>Rullst Academy</strong>, with lessons dedicated 100% to Rullst and Rust for children and adults.</p>
+      <p>This is a simple LMS showcase built entirely with Rullst v13. For the real learning experience, visit <strong>Rullst Academy</strong>, with lessons dedicated 100% to Rullst and Rust for children and adults.</p>
       <div class="showcase-actions"><a class="showcase-primary" href="https://academy.rullst.win" rel="noreferrer">Explore the real Rullst Academy ↗</a><a class="showcase-discord" href="https://discord.gg/2ntKFtsSjw" rel="noreferrer">Join our Discord ↗</a></div></div>
       <aside class="showcase-access"><h3>One login. Explore everything.</h3><p>Platform · Nexus · Studio</p>
       <dl><dt>Email</dt><dd><code>{DEMO_EMAIL}</code></dd><dt>Password</dt><dd><code>{DEMO_PASSWORD}</code></dd></dl>
@@ -77,7 +77,7 @@ pub fn footer() -> String {
         ),
     ];
     let mut result = String::from(
-        r#"<footer class="showcase-footer"><div class="showcase-footer-brand"><strong>Rullst LMS Showcase</strong><span>Built entirely with Rullst v12.</span><a class="showcase-discord" href="https://discord.gg/2ntKFtsSjw" rel="noreferrer">Join our Discord ↗</a></div><div class="showcase-footer-grid">"#,
+        r#"<footer class="showcase-footer"><div class="showcase-footer-brand"><strong>Rullst LMS Showcase</strong><span>Built entirely with Rullst v13.</span><a class="showcase-discord" href="https://discord.gg/2ntKFtsSjw" rel="noreferrer">Join our Discord ↗</a></div><div class="showcase-footer-grid">"#,
     );
     for (title, links) in groups {
         result.push_str(&format!("<nav aria-label=\"{title}\"><h2>{title}</h2>"));

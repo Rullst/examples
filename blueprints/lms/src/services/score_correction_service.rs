@@ -10,6 +10,7 @@ fn valid_key(value: &str, maximum: usize) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn correct_score(
     context: &UserContext,
     correction_key: &str,

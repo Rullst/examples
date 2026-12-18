@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "activity_review_policies")]
 pub struct ActivityReviewPolicy {
     pub id: i32,
@@ -22,16 +23,16 @@ impl NexusModel for ActivityReviewPolicy {
     fn nexus_icon() -> &'static str { "🧠" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "activity_id", label: "Activity", kind: FieldKind::ForeignKey { table: "activities", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "algorithm_version", label: "Algorithm", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "passing_ratio_milli", label: "Passing Ratio (‰)", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "first_interval_seconds", label: "First Interval", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "lapse_interval_seconds", label: "Lapse Interval", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "maximum_interval_seconds", label: "Maximum Interval", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "enabled", label: "Enabled", kind: FieldKind::Boolean, hidden: false, readonly: false },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("activity_id", "Activity", FieldKind::ForeignKey { table: "activities", label_col: "title" }).readonly(),
+            FieldMeta::new("algorithm_version", "Algorithm", FieldKind::Text).readonly(),
+            FieldMeta::new("passing_ratio_milli", "Passing Ratio (‰)", FieldKind::Number),
+            FieldMeta::new("first_interval_seconds", "First Interval", FieldKind::Number),
+            FieldMeta::new("lapse_interval_seconds", "Lapse Interval", FieldKind::Number),
+            FieldMeta::new("maximum_interval_seconds", "Maximum Interval", FieldKind::Number),
+            FieldMeta::new("enabled", "Enabled", FieldKind::Boolean),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

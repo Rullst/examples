@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "enrollments")]
 pub struct Enrollment {
     pub id: i32,
@@ -32,12 +33,12 @@ impl NexusModel for Enrollment {
     fn nexus_icon() -> &'static str { "🎓" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "course_id", label: "Course", kind: FieldKind::ForeignKey { table: "courses", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "Status", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("status", "Status", FieldKind::Text),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

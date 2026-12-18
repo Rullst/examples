@@ -1,6 +1,7 @@
-use rullst::db::{Orm, FromRow};
+use rullst::db::Orm;
 use rullst::nexus::{NexusModel, FieldMeta, FieldKind};
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "categories")]
 pub struct Category {
     pub id: i32,
@@ -12,8 +13,8 @@ impl NexusModel for Category {
     fn nexus_icon() -> &'static str { "📁" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "name", label: "Name", kind: FieldKind::Text, hidden: false, readonly: false },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("name", "Name", FieldKind::Text),
         ]
     }
 }

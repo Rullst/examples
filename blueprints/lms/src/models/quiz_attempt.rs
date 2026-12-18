@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "quiz_attempts")]
 pub struct QuizAttempt {
     pub id: i32,
@@ -25,19 +26,19 @@ impl NexusModel for QuizAttempt {
     fn nexus_icon() -> &'static str { "📝" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "attempt_key", label: "Attempt Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "quiz_id", label: "Quiz", kind: FieldKind::ForeignKey { table: "quizzes", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "actor_user_id", label: "Actor", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "Status", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "score_percent", label: "Score %", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "points_awarded", label: "Points", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "max_points", label: "Maximum", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "graded_at_epoch", label: "Graded Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("attempt_key", "Attempt Key", FieldKind::Text).readonly(),
+            FieldMeta::new("quiz_id", "Quiz", FieldKind::ForeignKey { table: "quizzes", label_col: "title" }).readonly(),
+            FieldMeta::new("actor_user_id", "Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
+            FieldMeta::new("status", "Status", FieldKind::Text).readonly(),
+            FieldMeta::new("score_percent", "Score %", FieldKind::Number).readonly(),
+            FieldMeta::new("points_awarded", "Points", FieldKind::Number).readonly(),
+            FieldMeta::new("max_points", "Maximum", FieldKind::Number).readonly(),
+            FieldMeta::new("graded_at_epoch", "Graded Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

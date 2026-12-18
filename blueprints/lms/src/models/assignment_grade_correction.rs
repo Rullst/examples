@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "assignment_grade_corrections")]
 pub struct AssignmentGradeCorrection {
     pub id: i32,
@@ -25,17 +26,17 @@ impl NexusModel for AssignmentGradeCorrection {
     fn nexus_icon() -> &'static str { "🧾" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "correction_key", label: "Correction Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "assignment_grade_id", label: "Grade", kind: FieldKind::ForeignKey { table: "assignment_grades", label_col: "grading_key" }, hidden: false, readonly: true },
-            FieldMeta { name: "actor_user_id", label: "Administrator", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "previous_points", label: "Before", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "corrected_points", label: "After", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "max_points", label: "Maximum", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "reason", label: "Reason", kind: FieldKind::Textarea, hidden: false, readonly: true },
-            FieldMeta { name: "scores_json", label: "Criterion Scores", kind: FieldKind::Json, hidden: false, readonly: true },
-            FieldMeta { name: "request_json", label: "Canonical Request", kind: FieldKind::Json, hidden: true, readonly: true },
-            FieldMeta { name: "corrected_at_epoch", label: "Corrected Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("correction_key", "Correction Key", FieldKind::Text).readonly(),
+            FieldMeta::new("assignment_grade_id", "Grade", FieldKind::ForeignKey { table: "assignment_grades", label_col: "grading_key" }).readonly(),
+            FieldMeta::new("actor_user_id", "Administrator", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("previous_points", "Before", FieldKind::Number).readonly(),
+            FieldMeta::new("corrected_points", "After", FieldKind::Number).readonly(),
+            FieldMeta::new("max_points", "Maximum", FieldKind::Number).readonly(),
+            FieldMeta::new("reason", "Reason", FieldKind::Textarea).readonly(),
+            FieldMeta::new("scores_json", "Criterion Scores", FieldKind::Json).readonly(),
+            FieldMeta::new("request_json", "Canonical Request", FieldKind::Json).hidden().readonly(),
+            FieldMeta::new("corrected_at_epoch", "Corrected Epoch", FieldKind::Number).readonly(),
         ]
     }
 }

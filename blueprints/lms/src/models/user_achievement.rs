@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "user_achievements")]
 pub struct UserAchievement {
     pub id: i32,
@@ -21,13 +22,13 @@ impl NexusModel for UserAchievement {
     fn nexus_icon() -> &'static str { "🎖️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "school_id", label: "School", kind: FieldKind::ForeignKey { table: "schools", label_col: "name" }, hidden: false, readonly: true },
-            FieldMeta { name: "user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "achievement_id", label: "Achievement", kind: FieldKind::ForeignKey { table: "achievements", label_col: "name" }, hidden: false, readonly: true },
-            FieldMeta { name: "source_event_key", label: "Source Event", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "awarded_by_user_id", label: "Recorded Actor", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "awarded_at", label: "Awarded At", kind: FieldKind::DateTime, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("achievement_id", "Achievement", FieldKind::ForeignKey { table: "achievements", label_col: "name" }).readonly(),
+            FieldMeta::new("source_event_key", "Source Event", FieldKind::Text).readonly(),
+            FieldMeta::new("awarded_by_user_id", "Recorded Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("awarded_at", "Awarded At", FieldKind::DateTime).readonly(),
         ]
     }
 }

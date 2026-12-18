@@ -93,8 +93,7 @@ fn fallback_offline_response(
         }
 
         if lower.contains("rullst") {
-            return format!(
-                "<p><strong>Rullst</strong> é um ecossistema full-stack moderno em Rust focado em ultra-alta performance, concorrência assíncrona e arquitetura <em>Zero-Bundle</em>:</p>\
+            return "<p><strong>Rullst</strong> é um ecossistema full-stack moderno em Rust focado em ultra-alta performance, concorrência assíncrona e arquitetura <em>Zero-Bundle</em>:</p>\
                  <ul style=\"margin: 0.5rem 0; padding-left: 1.25rem; font-size: 0.9rem; line-height: 1.6;\">\
                    <li>⚡ <strong>SSR Declarativo:</strong> Renderização ultra rápida no servidor com a macro <code>html!</code> sem sobrecarga de runtime de JavaScript.</li>\
                    <li>🌐 <strong>HTMX Nativo:</strong> Interatividade dinâmica e reativa diretamente em HTML sem necessidade de SPAs pesadas.</li>\
@@ -102,8 +101,7 @@ fn fallback_offline_response(
                    <li>🛡️ <strong>Sovereign AI Guardrails:</strong> Firewall nativo de segurança contra prompt injections, vazamentos e jailbreaks.</li>\
                    <li>🎛️ <strong>Nexus & Studio:</strong> Módulos integrados de CMS headless e cockpit de desenvolvimento para produtividade total.</li>\
                  </ul>\
-                 <p style=\"font-size: 0.8rem; color: #34d399; margin-top: 0.6rem;\"><em>Dica: O Rullst permite que você construa aplicações completas em Rust com latência de resposta na casa dos microssegundos!</em></p>"
-            );
+                 <p style=\"font-size: 0.8rem; color: #34d399; margin-top: 0.6rem;\"><em>Dica: O Rullst permite que você construa aplicações completas em Rust com latência de resposta na casa dos microssegundos!</em></p>".to_string();
         }
 
         if lower.contains("rust")
@@ -118,16 +116,14 @@ fn fallback_offline_response(
             || lower.contains("mutex")
             || lower.contains("smart pointer")
         {
-            return format!(
-                "<p><strong>Rust</strong> é uma linguagem de sistemas focada em segurança, velocidade e concorrência sem depender de garbage collector:</p>\
+            return "<p><strong>Rust</strong> é uma linguagem de sistemas focada em segurança, velocidade e concorrência sem depender de garbage collector:</p>\
                  <ul style=\"margin: 0.5rem 0; padding-left: 1.25rem; font-size: 0.9rem; line-height: 1.6;\">\
                    <li>🦀 <strong>Ownership & Borrowing:</strong> Cada valor na memória tem um dono exclusivo. Você pode emprestar referências imutáveis (<code>&T</code>) ou uma única referência mutável (<code>&mut T</code>), evitando data races em compilação.</li>\
                    <li>⏳ <strong>Lifetimes:</strong> O Borrow Checker garante matematicamente que nenhuma referência aponte para memória já desalocada (prevenindo <em>dangling pointers</em>).</li>\
                    <li>⚡ <strong>Tokio & Async:</strong> Concorrência cooperativa baseada em polling de <code>Future</code>, permitindo que um único servidor manipule centenas de milhares de conexões simultâneas.</li>\
                    <li>🧠 <strong>Smart Pointers:</strong> <code>Box<T></code> para heap, <code>Arc<T></code> para compartilhamento atômico seguro entre threads e <code>Mutex<T></code> / <code>RwLock<T></code> para sincronização.</li>\
                  </ul>\
-                 <p style=\"font-size: 0.8rem; color: #34d399; margin-top: 0.6rem;\"><em>Você pode aprofundar esses conceitos explorando os módulos e aulas do curso 'Rust Web Systems' na nossa plataforma!</em></p>"
-            );
+                 <p style=\"font-size: 0.8rem; color: #34d399; margin-top: 0.6rem;\"><em>Você pode aprofundar esses conceitos explorando os módulos e aulas do curso 'Rust Web Systems' na nossa plataforma!</em></p>".to_string();
         }
 
         if lower.contains("curso")
@@ -173,8 +169,7 @@ fn fallback_offline_response(
     }
 
     if lower.contains("rullst") {
-        return format!(
-            "<p><strong>Rullst</strong> is a modern full-stack web ecosystem in Rust focused on hyper-concurrency, microsecond latency, and a <em>Zero-Bundle</em> architecture:</p>\
+        return "<p><strong>Rullst</strong> is a modern full-stack web ecosystem in Rust focused on hyper-concurrency, microsecond latency, and a <em>Zero-Bundle</em> architecture:</p>\
              <ul style=\"margin: 0.5rem 0; padding-left: 1.25rem; font-size: 0.9rem; line-height: 1.6;\">\
                <li>⚡ <strong>Declarative SSR:</strong> Blazing-fast server-side rendering with the compile-time <code>html!</code> macro without JavaScript runtime overhead.</li>\
                <li>🌐 <strong>Native HTMX:</strong> Dynamic and reactive user interfaces directly in HTML without bloated client SPAs.</li>\
@@ -182,8 +177,7 @@ fn fallback_offline_response(
                <li>🛡️ <strong>Sovereign AI Guardrails:</strong> Built-in firewall heuristics preventing prompt injections, exfiltration, and jailbreaks.</li>\
                <li>🎛️ <strong>Nexus & Studio:</strong> Embedded headless CMS and development cockpit for maximum developer productivity.</li>\
              </ul>\
-             <p style=\"font-size: 0.8rem; color: #34d399; margin-top: 0.6rem;\"><em>Tip: Rullst allows you to ship full web applications in Rust with sub-millisecond response times!</em></p>"
-        );
+             <p style=\"font-size: 0.8rem; color: #34d399; margin-top: 0.6rem;\"><em>Tip: Rullst allows you to ship full web applications in Rust with sub-millisecond response times!</em></p>".to_string();
     }
 
     if lower.contains("rust")
@@ -198,16 +192,14 @@ fn fallback_offline_response(
         || lower.contains("mutex")
         || lower.contains("smart pointer")
     {
-        return format!(
-            "<p><strong>Rust</strong> is a systems programming language delivering memory safety, thread safety, and blazing performance without a garbage collector:</p>\
+        return "<p><strong>Rust</strong> is a systems programming language delivering memory safety, thread safety, and blazing performance without a garbage collector:</p>\
              <ul style=\"margin: 0.5rem 0; padding-left: 1.25rem; font-size: 0.9rem; line-height: 1.6;\">\
                <li>🦀 <strong>Ownership & Borrowing:</strong> Every value in memory has a single owner. You can lend multiple immutable references (<code>&T</code>) or a single mutable reference (<code>&mut T</code>), preventing data races at compile time.</li>\
                <li>⏳ <strong>Lifetimes:</strong> The Borrow Checker mathematically proves references will never outlive the underlying memory (preventing dangling pointers).</li>\
                <li>⚡ <strong>Tokio & Async:</strong> Cooperative event-driven concurrency powered by non-blocking <code>Future</code> polling, handling millions of simultaneous connections with tiny memory footprints.</li>\
                <li>🧠 <strong>Smart Pointers:</strong> <code>Box<T></code> for heap allocations, <code>Arc<T></code> for safe multi-thread atomic reference counting, and <code>Mutex<T></code> / <code>RwLock<T></code> for thread synchronization.</li>\
              </ul>\
-             <p style=\"font-size: 0.8rem; color: #34d399; margin-top: 0.6rem;\"><em>You can dive into these principles through the hands-on lessons in our 'Rust Web Systems' course!</em></p>"
-        );
+             <p style=\"font-size: 0.8rem; color: #34d399; margin-top: 0.6rem;\"><em>You can dive into these principles through the hands-on lessons in our 'Rust Web Systems' course!</em></p>".to_string();
     }
 
     if lower.contains("course")
@@ -288,7 +280,7 @@ pub async fn chat(
     let local = || fallback_offline_response(raw_msg, &courses, &categories);
     let mut cloud_reply = false;
     let content = if cloud_requested(&payload) {
-        let prompt = "You are a tutor in the simple Rullst v12 LMS showcase. Reply only in the language predominantly used in the user's latest message. Teach Rust and Rullst clearly. The real Academy is https://academy.rullst.win. The homepage provides a shared demo login for platform, Nexus and Studio. Never guess private credentials or claim to know private learner records. You have no database access.";
+        let prompt = "You are a tutor in the simple Rullst v13 LMS showcase. Reply only in the language predominantly used in the user's latest message. Teach Rust and Rullst clearly. The real Academy is https://academy.rullst.win. The homepage provides a shared demo login for platform, Nexus and Studio. Never guess private credentials or claim to know private learner records. You have no database access.";
         match blueprint_ai::chat(prompt, raw_msg).await {
             Ok(reply) => {
                 cloud_reply = true;

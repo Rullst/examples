@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "notifications")]
 pub struct Notification {
     pub id: i32,
@@ -25,17 +26,17 @@ impl NexusModel for Notification {
     fn nexus_icon() -> &'static str { "🔔" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "school_id", label: "School", kind: FieldKind::ForeignKey { table: "schools", label_col: "name" }, hidden: false, readonly: true },
-            FieldMeta { name: "notification_key", label: "Notification Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "channel", label: "Channel", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "locale", label: "Locale", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "localization_key", label: "Localization Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "payload_json", label: "Payload", kind: FieldKind::Json, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "Status", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "source_event_key", label: "Source Event", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "read_at", label: "Read At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("notification_key", "Notification Key", FieldKind::Text).readonly(),
+            FieldMeta::new("user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("channel", "Channel", FieldKind::Text).readonly(),
+            FieldMeta::new("locale", "Locale", FieldKind::Text).readonly(),
+            FieldMeta::new("localization_key", "Localization Key", FieldKind::Text).readonly(),
+            FieldMeta::new("payload_json", "Payload", FieldKind::Json).readonly(),
+            FieldMeta::new("status", "Status", FieldKind::Text).readonly(),
+            FieldMeta::new("source_event_key", "Source Event", FieldKind::Text).readonly(),
+            FieldMeta::new("read_at", "Read At", FieldKind::Text).readonly(),
         ]
     }
 }

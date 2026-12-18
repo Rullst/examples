@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "automation_executions")]
 pub struct AutomationExecution {
     pub id: i32,
@@ -23,15 +24,15 @@ impl NexusModel for AutomationExecution {
     fn nexus_icon() -> &'static str { "🧭" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "school_id", label: "School", kind: FieldKind::ForeignKey { table: "schools", label_col: "name" }, hidden: false, readonly: true },
-            FieldMeta { name: "execution_key", label: "Execution Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "rule_id", label: "Rule", kind: FieldKind::ForeignKey { table: "automation_rules", label_col: "name" }, hidden: false, readonly: true },
-            FieldMeta { name: "source_event_key", label: "Source Event", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "actor_user_id", label: "Recorded Actor", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "action_kind", label: "Action", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "outcome", label: "Outcome", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("execution_key", "Execution Key", FieldKind::Text).readonly(),
+            FieldMeta::new("rule_id", "Rule", FieldKind::ForeignKey { table: "automation_rules", label_col: "name" }).readonly(),
+            FieldMeta::new("source_event_key", "Source Event", FieldKind::Text).readonly(),
+            FieldMeta::new("actor_user_id", "Recorded Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("action_kind", "Action", FieldKind::Text).readonly(),
+            FieldMeta::new("outcome", "Outcome", FieldKind::Text).readonly(),
         ]
     }
 }

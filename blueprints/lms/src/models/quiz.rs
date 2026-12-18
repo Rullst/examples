@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "quizzes")]
 pub struct Quiz {
     pub id: i32,
@@ -24,18 +25,18 @@ impl NexusModel for Quiz {
     fn nexus_icon() -> &'static str { "🧠" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "lesson_id", label: "Lesson", kind: FieldKind::ForeignKey { table: "lessons", label_col: "title" }, hidden: false, readonly: false },
-            FieldMeta { name: "activity_id", label: "Score Activity", kind: FieldKind::ForeignKey { table: "activities", label_col: "title" }, hidden: false, readonly: false },
-            FieldMeta { name: "title", label: "Title", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "passing_score", label: "Passing Score", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "max_attempts", label: "Maximum Attempts", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "time_limit_seconds", label: "Time Limit Seconds", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "ruleset_version", label: "Ruleset Version", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "season_key", label: "Leaderboard Season", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "status", label: "Status", kind: FieldKind::Enum { options: vec!["draft", "published", "archived"] }, hidden: false, readonly: false },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("lesson_id", "Lesson", FieldKind::ForeignKey { table: "lessons", label_col: "title" }),
+            FieldMeta::new("activity_id", "Score Activity", FieldKind::ForeignKey { table: "activities", label_col: "title" }),
+            FieldMeta::new("title", "Title", FieldKind::Text),
+            FieldMeta::new("passing_score", "Passing Score", FieldKind::Number),
+            FieldMeta::new("max_attempts", "Maximum Attempts", FieldKind::Number),
+            FieldMeta::new("time_limit_seconds", "Time Limit Seconds", FieldKind::Number),
+            FieldMeta::new("ruleset_version", "Ruleset Version", FieldKind::Text),
+            FieldMeta::new("season_key", "Leaderboard Season", FieldKind::Text),
+            FieldMeta::new("status", "Status", FieldKind::Enum { options: vec!["draft", "published", "archived"] }),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

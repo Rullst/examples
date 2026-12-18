@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "activities")]
 pub struct Activity {
     pub id: i32,
@@ -23,17 +24,17 @@ impl NexusModel for Activity {
     fn nexus_icon() -> &'static str { "🎯" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "lesson_id", label: "Lesson", kind: FieldKind::ForeignKey { table: "lessons", label_col: "title" }, hidden: false, readonly: false },
-            FieldMeta { name: "title", label: "Title", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "activity_kind", label: "Kind", kind: FieldKind::Enum { options: vec!["quiz", "exercise", "project", "game"] }, hidden: false, readonly: false },
-            FieldMeta { name: "max_score", label: "Maximum Score", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "season_key", label: "Season", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "evidence_sha256", label: "Evidence SHA-256", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "config_json", label: "Versioned Configuration", kind: FieldKind::Json, hidden: false, readonly: false },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("lesson_id", "Lesson", FieldKind::ForeignKey { table: "lessons", label_col: "title" }),
+            FieldMeta::new("title", "Title", FieldKind::Text),
+            FieldMeta::new("activity_kind", "Kind", FieldKind::Enum { options: vec!["quiz", "exercise", "project", "game"] }),
+            FieldMeta::new("max_score", "Maximum Score", FieldKind::Number),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text),
+            FieldMeta::new("season_key", "Season", FieldKind::Text),
+            FieldMeta::new("evidence_sha256", "Evidence SHA-256", FieldKind::Text),
+            FieldMeta::new("config_json", "Versioned Configuration", FieldKind::Json),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

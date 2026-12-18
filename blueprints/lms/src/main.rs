@@ -1,58 +1,3 @@
-async fn studio_cache_handler(headers: rullst::server::HeaderMap) -> rullst::server::Response {
-    use rullst::server::IntoResponse;
-    let content = rullst::html! {
-        <div class="space-y-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1 class="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-                        <span>"🧊"</span> "Cache Inspector"
-                    </h1>
-                    <p class="text-sm text-slate-400 mt-1">
-                        "This LMS does not currently register an application cache for inspection."
-                    </p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        "Application cache: not configured"
-                    </span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 shadow-lg">
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">"Active Cache Entries"</p>
-                    <p class="text-3xl font-extrabold text-cyan-400 mt-2">"0"</p>
-                    <p class="text-xs text-slate-500 mt-1">"Metadata snapshots cached"</p>
-                </div>
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 shadow-lg">
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">"Hit Rate"</p>
-                    <p class="text-3xl font-extrabold text-emerald-400 mt-2">"Not instrumented"</p>
-                    <p class="text-xs text-slate-500 mt-1">"No application cache metrics registered"</p>
-                </div>
-                <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 shadow-lg">
-                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">"Memory Footprint"</p>
-                    <p class="text-3xl font-extrabold text-indigo-400 mt-2">"Not instrumented"</p>
-                    <p class="text-xs text-slate-500 mt-1">"Bounded LRU store"</p>
-                </div>
-            </div>
-
-            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-6 shadow-lg">
-                <h3 class="text-sm font-semibold text-slate-200 uppercase tracking-wider mb-4">"Cached Key Entries"</h3>
-                <div class="p-8 text-center border border-dashed border-slate-800 rounded-lg">
-                    <p class="text-sm text-slate-400">"No application cache is configured. Unmeasured hit rates and memory usage are not reported as real metrics."</p>
-                </div>
-            </div>
-        </div>
-    };
-
-    if headers.contains_key("hx-request") {
-        return rullst::response::Html(content).into_response();
-    }
-
-    let full_html = rullst::studio::data_browser::studio_layout(content, None, &[]);
-    rullst::response::Html(full_html).into_response()
-}
-
 use rullst::{Server, routes};
 
 pub mod controllers;
@@ -77,42 +22,6 @@ async fn coep_policy_patch(
         );
     }
     res
-}
-
-const STUDIO_CSS: &str = include_str!("../static/studio.css");
-const LOGGER_JS: &str = r#"document.addEventListener("DOMContentLoaded",()=>{const target=document.getElementById("studio-request-stream");if(!target||typeof EventSource==="undefined")return;const source=new EventSource("/studio/requests/stream");source.onmessage=(event)=>{const row=document.createElement("div");row.innerHTML=event.data;while(row.lastChild)target.prepend(row.lastChild);};window.addEventListener("beforeunload",()=>source.close(),{once:true});});"#;
-
-async fn studio_css_handler() -> rullst::server::Response {
-    use rullst::server::IntoResponse;
-    use rullst::server::header;
-    (
-        rullst::server::StatusCode::OK,
-        [
-            (header::CONTENT_TYPE, "text/css; charset=utf-8"),
-            (header::CACHE_CONTROL, "public, max-age=86400"),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        ],
-        STUDIO_CSS,
-    )
-        .into_response()
-}
-
-async fn studio_logger_handler() -> rullst::server::Response {
-    use rullst::server::IntoResponse;
-    use rullst::server::header;
-    (
-        rullst::server::StatusCode::OK,
-        [
-            (
-                header::CONTENT_TYPE,
-                "application/javascript; charset=utf-8",
-            ),
-            (header::CACHE_CONTROL, "public, max-age=86400"),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        ],
-        LOGGER_JS,
-    )
-        .into_response()
 }
 
 const HTMX_JS: &str = include_str!("../static/htmx-1.9.12.min.js");
@@ -442,22 +351,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         post("/certificates/{certificate_key}/revoke" => controllers::completion_controller::revoke),
     ].layer(rullst::server::from_fn(middlewares::auth_middleware::auth_middleware));
 
+    // Studio serves its own cache page and assets since Rullst 13; routing
+    // them here again panics at startup with overlapping routes.
     let studio_router = rullst::studio::data_browser::router()
-        .route("/cache", axum::routing::get(studio_cache_handler))
-        .route("/studio/cache", axum::routing::get(studio_cache_handler))
-        .route("/assets/studio.css", axum::routing::get(studio_css_handler))
-        .route(
-            "/studio/assets/studio.css",
-            axum::routing::get(studio_css_handler),
-        )
-        .route(
-            "/assets/logger.js",
-            axum::routing::get(studio_logger_handler),
-        )
-        .route(
-            "/studio/assets/logger.js",
-            axum::routing::get(studio_logger_handler),
-        )
         .layer(rullst::server::from_fn(studio_tailwind_patch));
     use blueprint_ai::admin::{Blueprint, Surface, integrate};
     let nexus = integrate(nexus, &nexus_auth, Blueprint::Lms, Surface::Nexus)?.layer(
@@ -525,13 +421,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("✅ Database migrations applied successfully!");
             if let Ok(pool) = rullst::db::Orm::pool() {
                 if showcase::enabled() {
-                    if let Some(existing) = models::user::User::find(100).await? {
-                        if existing.email != showcase::DEMO_EMAIL {
+                    if let Some(existing) = models::user::User::find(100).await?
+                        && existing.email != showcase::DEMO_EMAIL {
                             return Err(
                                 "Demo account ID is already assigned to another user".into()
                             );
                         }
-                    }
                     let demo_hash =
                         rullst::auth::hash_password_async(showcase::DEMO_PASSWORD.to_string())
                             .await?;

@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "assignment_grades")]
 pub struct AssignmentGrade {
     pub id: i32,
@@ -26,18 +27,18 @@ impl NexusModel for AssignmentGrade {
     fn nexus_icon() -> &'static str { "✅" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "grading_key", label: "Grading Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "assignment_id", label: "Assignment", kind: FieldKind::ForeignKey { table: "assignments", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "submission_id", label: "Submission", kind: FieldKind::ForeignKey { table: "assignment_submissions", label_col: "submission_key" }, hidden: false, readonly: true },
-            FieldMeta { name: "grader_user_id", label: "Evaluator", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "points_awarded", label: "Points", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "max_points", label: "Maximum", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "feedback", label: "Feedback", kind: FieldKind::Textarea, hidden: false, readonly: true },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "request_json", label: "Canonical Request", kind: FieldKind::Json, hidden: true, readonly: true },
-            FieldMeta { name: "graded_at_epoch", label: "Graded Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("grading_key", "Grading Key", FieldKind::Text).readonly(),
+            FieldMeta::new("assignment_id", "Assignment", FieldKind::ForeignKey { table: "assignments", label_col: "title" }).readonly(),
+            FieldMeta::new("submission_id", "Submission", FieldKind::ForeignKey { table: "assignment_submissions", label_col: "submission_key" }).readonly(),
+            FieldMeta::new("grader_user_id", "Evaluator", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("points_awarded", "Points", FieldKind::Number).readonly(),
+            FieldMeta::new("max_points", "Maximum", FieldKind::Number).readonly(),
+            FieldMeta::new("feedback", "Feedback", FieldKind::Textarea).readonly(),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
+            FieldMeta::new("request_json", "Canonical Request", FieldKind::Json).hidden().readonly(),
+            FieldMeta::new("graded_at_epoch", "Graded Epoch", FieldKind::Number).readonly(),
         ]
     }
 }

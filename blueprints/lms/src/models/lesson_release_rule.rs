@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "lesson_release_rules")]
 pub struct LessonReleaseRule {
     pub id: i32,
@@ -22,16 +23,16 @@ impl NexusModel for LessonReleaseRule {
     fn nexus_icon() -> &'static str { "🔐" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "lesson_id", label: "Lesson", kind: FieldKind::ForeignKey { table: "lessons", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "release_at_epoch", label: "Release Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "expire_at_epoch", label: "Expire Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "prerequisite_lesson_id", label: "Prerequisite", kind: FieldKind::ForeignKey { table: "lessons", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "required_progress_percent", label: "Required Progress %", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "Status", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("lesson_id", "Lesson", FieldKind::ForeignKey { table: "lessons", label_col: "title" }).readonly(),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
+            FieldMeta::new("release_at_epoch", "Release Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("expire_at_epoch", "Expire Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("prerequisite_lesson_id", "Prerequisite", FieldKind::ForeignKey { table: "lessons", label_col: "title" }).readonly(),
+            FieldMeta::new("required_progress_percent", "Required Progress %", FieldKind::Number).readonly(),
+            FieldMeta::new("status", "Status", FieldKind::Text).readonly(),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

@@ -4,3 +4,9 @@ url = "sqlite://db.sqlite?mode=rwc"
 [security]
 csp = "default-src 'self' https://unpkg.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://raw.githubusercontent.com https://*.githubusercontent.com; connect-src 'self' ws: wss:; frame-ancestors 'self'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' https: data:;"
 
+
+# `[app] behavior = "13.1"` (Rullst 13.1.0-rc.1) is deliberately not enabled:
+# its added WAF rules refuse visitor questions to the public /api/chat
+# assistant that quote code, such as `window.onload = init` or an inline
+# `<svg>`, with 403 in staging and production, and the only remedy is to
+# exempt the whole path from WAF body inspection (Rullst issue #1007).
