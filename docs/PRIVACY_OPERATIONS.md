@@ -6,10 +6,10 @@ The privacy notice covers `showcase.rullst.win`, not every application built wit
 
 - Privacy links in the showcase footer, Nexus sidebar and Studio; collection notices beside publication, AI and checkout forms.
 - Cloud AI is unchecked by default and enforced on the server for each submission. Unchecked submissions use local responses even if an API key exists. Public post contents are not sent in cloud prompts.
-- HTML responses use `Cache-Control: no-store`; HTMX history caching is disabled. The service worker only caches an explicit same-origin static-asset allowlist and removes old `rullst-shell-*` caches, including previously cached pages.
-- `Referrer-Policy: no-referrer` reduces disclosure when visitors follow external links or load external resources.
+- HTML responses use `Cache-Control: no-store`; HTMX history caching is disabled. The showcase registers no service worker.
+- `Referrer-Policy: no-referrer` reduces disclosure when visitors follow external links. The Content-Security-Policy in `Rullst.toml` allows scripts, styles, fonts and images from the showcase's own origin only.
 - No application analytics or advertising trackers are installed. A decorative “accept cookies” banner is not a substitute for controlling future optional scripts.
-- Cache inspection shows metadata and aggregate lookup counts, without keys or cached content. The template cache expires after 60 seconds.
+- The AI guardrail demo answers with an offline mock provider; its text is neither sent to a provider nor stored.
 
 ## Data inventory and operational decisions
 
@@ -18,11 +18,10 @@ The privacy notice covers `showcase.rullst.win`, not every application built wit
 | Public post title and body | SQLite; visitors; public sandbox admins | Latest 50 posts retained by count, no fixed time limit | Process removal requests; decide whether a time-based retention policy is also required |
 | Chat message | Application; optional configured cloud AI provider | No intentional database chat history; optional cloud request requires `cloud_ai=yes` | Verify active provider, contract, prompt logging, retention and transfer safeguards |
 | Technical requests / IP / security events | Application, Azure and security tooling | Retention varies by deployment and provider | Set and document actual logging/backup periods and ensure diagnostic output does not unnecessarily expose visitor data |
-| Checkout demo email and plan | Application; potentially external generated checkout URL | Fictional inputs encouraged | Check provider behavior before enabling any real payment integration |
+| Checkout demo adapter and product | Application only | Offline `mock_` adapters: no personal data entered, no provider request, no payment | Check provider behavior before enabling any real payment integration |
 | Security cookie | Browser | `rullst_csrf`, session, necessary for protected forms | Review attributes behind the production TLS proxy |
-| Static cache | Browser service worker | Static allowlist only, until replacement or browser clearing | Verify update reaches existing installations |
 | Privacy correspondence | Gmail | Email request workflow | Restrict access and define a justified retention period |
-| Technical assets | GitHub, Google Fonts, unpkg, jsDelivr, Tailwind CDN where used | Third parties can receive connection metadata | Review necessity/contracts or self-host; account for infrastructure additions |
+| Technical assets | Served by the application | The Content-Security-Policy refuses third-party scripts, styles, fonts and images | Review the policy before adding any external resource |
 
 ## Before claiming compliance or deploying new processing
 

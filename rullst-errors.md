@@ -345,7 +345,8 @@ Found while upgrading `blueprints/saas` and `blueprints/portfolio` (from
 (from 12.3.0) with the published `cargo-rullst` 13.1.0-rc.1 binary. Each app
 was checked with `cargo check`, `cargo clippy --all-targets -- -D warnings` and
 `cargo test`, then served locally with the default behavior and with
-`[app] behavior = "13.1"`. The root Showcase was not upgraded (see the PR).
+`[app] behavior = "13.1"`. The root Showcase was then rebuilt from 12.3.0
+on 13.1.0-rc.1 (findings under "Showcase rebuild" below).
 
 Already reported upstream and only referenced here:
 
@@ -358,7 +359,10 @@ Already reported upstream and only referenced here:
   the Portfolio `/api/chat` assistant or the LMS `/api/lms-chat` tutor is
   logged by `rullst::security::waf` as refused in staging and production
   (`rule="body-signature"`). Portfolio and LMS therefore stay on behavior 13.0;
-  SaaS opts in.
+  SaaS opts in. The rebuilt Showcase hits the same refusals on its assistant
+  (`/api/showcase-chat`), AI guardrail (`/ai-assistant/inspect`) and story
+  (`/posts`) forms, so it also stays on 13.0; `src/tests.rs` asserts both
+  behaviors so the setting can change once the issue is fixed.
 
 ### RULLST-006 — The upgrade checklist for a 13.0.0-rc.2 project is the rc.1 one
 
@@ -433,6 +437,87 @@ https://github.com/Rullst/Rullst/issues/1012 (the WAF documentation).
   `already%2520encoded` produced no warning in development, while
   `window.onload = init` and `<svg` did. Suggest naming examples that actually
   trigger.
+
+### Showcase rebuild
+
+`cargo rullst upgrade --dry-run --all-rules` on the rebuilt Showcase reports 0
+must-change and 6 review findings. Two of them are false positives of the
+upgrade rules; the others are expected (no `nexus-ai` feature because
+`crates/blueprint-ai` provides the assistants, SQLite WAL not enabled, and
+the `Referrer-Policy: no-referrer` notes).
+
+### RULLST-007 — Upgrade rule flags any argument-less `.build()` in a file that mentions Nexus
+
+**Classification:** false positive in the upgrade tool (review level).
+**Affected package:** `cargo-rullst` 13.1.0-rc.1
+(`src/generators/build/upgrade/rules/alpha6_deprecated.rs`, `method_rule`).
+**Impact:** a correct file is reported as
+`V13-NEXUS-INFALLIBLE-BUILD-REMOVED` ("on a Nexus builder this call no longer
+compiles"), which sends the maintainer looking for a Nexus builder that is not
+there. Low: review findings do not block the upgrade.
+
+#### Cause and evidence
+
+`method_rule` returns the rule for a method named `build` or `into_router`
+with no arguments whenever the file's text contains `Nexus`. Any other
+builder in the same file matches, such as Tokio's
+`tokio::runtime::Builder::new_multi_thread().enable_all().build()`.
+
+#### Reproduction
+
+1. In a project on 13.1.0-rc.1, create `src/lib.rs` containing
+   `use rullst::nexus::NexusAuthPolicy;` and
+   `fn rt() -> std::io::Result<tokio::runtime::Runtime> { tokio::runtime::Builder::new_current_thread().build() }`.
+2. Run `cargo rullst upgrade --dry-run --all-rules`.
+3. The plan lists `REVIEW src/lib.rs:… [V13-NEXUS-INFALLIBLE-BUILD-REMOVED]`
+   for the Tokio call.
+   Observed on the Showcase's `src/tests.rs:16`, a Tokio runtime builder in
+   a test file that names `rullst::nexus::NexusAuthPolicy`.
+
+**Expected behavior:** no finding, because the receiver is not a Nexus
+builder.
+
+#### Suggested framework correction
+
+Report the call only when the receiver chain starts at `Nexus::new`/
+`Nexus::builder` (or a binding initialized from one), using the method
+call's receiver expression; at minimum, skip chains whose root path is not
+`Nexus`.
+Add a negative test with a Tokio runtime builder in a file that imports
+Nexus.
+
+### RULLST-008 — Upgrade rule ignores a `.gitignore` negation of `Cargo.lock`
+
+**Classification:** false positive in the upgrade tool (review level).
+**Affected package:** `cargo-rullst` 13.1.0-rc.1
+(`src/generators/build/upgrade/rules/files.rs`, the `CARGO_LOCK_IGNORED`
+check).
+**Impact:** a repository that ignores nested lock files but re-includes the
+application's own (`!/Cargo.lock`) is told that builds "may resolve untested
+versions", although `git check-ignore Cargo.lock` reports the file as
+tracked. Low: review level.
+
+#### Cause and evidence
+
+The rule reports every line equal to `Cargo.lock`, `/Cargo.lock` or
+`**/Cargo.lock` and never looks at later lines, so a following `!/Cargo.lock`
+(or `!Cargo.lock`) does not clear it.
+
+#### Reproduction
+
+1. Write a `.gitignore` with `Cargo.lock` on one line and `!/Cargo.lock`
+   on a later line, and commit `Cargo.lock`.
+2. Run `cargo rullst upgrade --dry-run --all-rules`.
+3. The plan lists `REVIEW .gitignore:… [V13-CARGO-LOCK-IGNORED]`.
+
+**Expected behavior:** no finding when the root `Cargo.lock` is re-included.
+
+#### Suggested framework correction
+
+Evaluate the patterns in order, as Git does, and report only when the last
+matching pattern for the root `Cargo.lock` ignores it (or ask
+`git check-ignore -q Cargo.lock` when the project is a Git work tree). Add a
+test with the negation.
 
 ### Not framework defects
 
