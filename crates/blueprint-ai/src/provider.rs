@@ -1,4 +1,6 @@
-use rullst_ai::{AiClient, AiError, providers::openai_compatible::OpenAiCompatibleProvider};
+use rullst_ai::{
+    AiClient, AiError, is_mock_key, providers::openai_compatible::OpenAiCompatibleProvider,
+};
 use std::{
     sync::Mutex,
     time::{Duration, Instant},
@@ -6,6 +8,10 @@ use std::{
 use tokio::sync::Semaphore;
 
 static IN_FLIGHT: Semaphore = Semaphore::const_new(4);
+/// Output tokens one reply may use, reasoning included: enough for a concise
+/// answer within the 30-second budget and the 64 KiB reply cap. Without it
+/// the provider's default limit (much larger) applies.
+const MAX_REPLY_TOKENS: u32 = 8192;
 static BUDGET: Mutex<Option<(Instant, u32)>> = Mutex::new(None);
 
 #[derive(Debug, PartialEq, Eq)]
@@ -29,7 +35,7 @@ pub async fn chat(system: &str, user: &str) -> Result<String, AiFailure> {
     let key = ["GROQ_API_KEY", "GROQ_KEY", "GROQ_APIKEY", "GROQ_TOKEN"]
         .into_iter()
         .find_map(setting)
-        .filter(|k| !k.starts_with("mock_"))
+        .filter(|k| !is_mock_key(k))
         .ok_or(AiFailure::Offline)?;
     let _permit = IN_FLIGHT.try_acquire().map_err(|_| AiFailure::Busy)?;
     {
@@ -49,8 +55,11 @@ pub async fn chat(system: &str, user: &str) -> Result<String, AiFailure> {
     let model = setting("GROQ_MODEL")
         .filter(|m| !m.eq_ignore_ascii_case("llama-3.3-70b-versatile"))
         .unwrap_or_else(|| "openai/gpt-oss-120b".into());
-    let provider = OpenAiCompatibleProvider::try_cloud(base_url, key, model)
-        .map_err(|_| AiFailure::Unavailable)?;
+    // A missing or `mock_*` key is the public demo's offline mode (above);
+    // past that point only a live provider is built, never the mock.
+    let provider = OpenAiCompatibleProvider::try_cloud_live(base_url, key, model)
+        .map_err(|_| AiFailure::Unavailable)?
+        .with_max_tokens(MAX_REPLY_TOKENS);
     let client = AiClient::new(provider);
     dispatch(&client, system, user).await
 }
