@@ -641,47 +641,50 @@ fn render_sidebar(profile: &Profile, skills: &[Skill]) -> Markup {
                 <img src={&profile.avatar_url} alt={&profile.name} class="profile-img" />
                 <h1>{&profile.name}</h1>
                 <h2 class="role">{&profile.title}</h2>
-                <div class="engine-badge">"cargo rullst new Portfolio Selected"</div>
                 <p class="summary">{&profile.subtitle}</p>
-
-                <div style="margin-top: 1.5rem; background: rgba(0, 255, 204, 0.04); border: 1px solid rgba(0, 255, 204, 0.3); border-radius: 14px; padding: 1.25rem; text-align: left; box-shadow: 0 8px 32px rgba(0,0,0,0.37);">
-                    <div style="display: flex; align-items: center; gap: 0.5rem; color: #00ffcc; font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
-                        <span>"🛡️"</span> "Live Sandbox Access"
-                    </div>
-                    <p style="font-size: 0.8rem; color: #9ca3af; margin-bottom: 0.75rem; line-height: 1.4;">
-                        "Explore Nexus CMS and Studio with the shared demo login. Use fictional data only: CMS edits are public."
-                    </p>
-                    <div style="background: rgba(0, 0, 0, 0.5); border-radius: 8px; padding: 0.6rem 0.8rem; font-family: monospace; font-size: 0.82rem; color: #f3f4f6; margin-bottom: 1rem; border: 1px solid rgba(255, 255, 255, 0.1);">
-                        <div style="margin-bottom: 0.25rem;"><span style="color: #9ca3af;">"Username: "</span><strong style="color: #00ffcc; user-select: all;">{PUBLIC_DEMO_USERNAME}</strong></div>
-                        <div><span style="color: #9ca3af;">"Password: "</span><strong style="color: #00ffcc; user-select: all;">{PUBLIC_DEMO_PASSWORD}</strong></div>
-                    </div>
-                    <div style="display: flex; gap: 0.5rem; flex-direction: column;">
-                        <a href="/nexus" target="_blank" style="display: block; text-align: center; background: #10b981; color: #000; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 0.85rem;">"⚙️ Manage via Nexus CMS"</a>
-                        <a href="/studio" target="_blank" style="display: block; text-align: center; background: rgba(0, 255, 204, 0.12); border: 1px solid rgba(0, 255, 204, 0.4); color: #00ffcc; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 0.85rem;">"🚀 Open Studio Cockpit"</a>
-                    </div>
-                    <div style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: flex-start; gap: 0.4rem;">
-                        <span style="font-size: 0.85rem;">"🔄"</span>
-                        <p style="font-size: 0.72rem; color: #9ca3af; line-height: 1.35;">
-                            <strong style="color: #e5e7eb;">"Ephemeral Scale-to-Zero Sandbox:"</strong> " Nexus changes remain visible to other visitors until the active container shuts down or restarts; the next container starts with pristine SQLite defaults."
-                        </p>
-                    </div>
-                </div>
             </div>
 
-            <div class="contact-info">
+            <div class="contact-info" id="contact">
                 <div class="contact-item">"📧 "<a href={format!("mailto:{}", profile.email)}>{&profile.email}</a></div>
                 <div class="contact-item">"🌐 "<a href={&profile.website} target="_blank" style="color: var(--accent);">{&profile.website}</a></div>
                 <div class="contact-item">"💻 "<a href={&profile.github_url} target="_blank" style="color: var(--text-muted);">{&profile.github_url}</a></div>
                 <div class="contact-item">"💼 "<a href={&profile.linkedin_url} target="_blank" style="color: var(--text-muted);">{&profile.linkedin_url}</a></div>
             </div>
 
-            <div>
+            <div id="skills">
                 <div class="skill-cat">"Technical Skills"</div>
                 <div class="tags">
                     { rullst::html::RawHtml::new(skills.iter().map(|s| format!("<span class=\"tag\">{}</span>", escape_str(&s.name))).collect::<Vec<_>>().join("")) }
                 </div>
             </div>
         </aside>
+    }
+}
+
+fn render_sandbox_access() -> Markup {
+    html! {
+        <section id="sandbox" aria-labelledby="sandbox-heading" style="background: rgba(0, 255, 204, 0.04); border: 1px solid rgba(0, 255, 204, 0.3); border-radius: 14px; padding: 1.25rem; text-align: left; box-shadow: 0 8px 32px rgba(0,0,0,0.37);">
+            <h2 id="sandbox-heading" style="display: flex; align-items: center; gap: 0.5rem; color: #00ffcc; font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">
+                <span>"🛡️"</span> "Live Sandbox Access"
+            </h2>
+            <p style="font-size: 0.8rem; color: #9ca3af; margin-bottom: 0.75rem; line-height: 1.4;">
+                "Explore Nexus CMS and Studio with the shared demo login. Use fictional data only: CMS edits are public."
+            </p>
+            <div style="background: rgba(0, 0, 0, 0.5); border-radius: 8px; padding: 0.6rem 0.8rem; font-family: monospace; font-size: 0.82rem; color: #f3f4f6; margin-bottom: 1rem; border: 1px solid rgba(255, 255, 255, 0.1);">
+                <div style="margin-bottom: 0.25rem;"><span style="color: #9ca3af;">"Username: "</span><strong style="color: #00ffcc; user-select: all;">{PUBLIC_DEMO_USERNAME}</strong></div>
+                <div><span style="color: #9ca3af;">"Password: "</span><strong style="color: #00ffcc; user-select: all;">{PUBLIC_DEMO_PASSWORD}</strong></div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="/nexus" target="_blank" style="flex: 1 1 14rem; display: block; text-align: center; background: #10b981; color: #000; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 0.85rem;">"⚙️ Manage via Nexus CMS"</a>
+                <a href="/studio" target="_blank" style="flex: 1 1 14rem; display: block; text-align: center; background: rgba(0, 255, 204, 0.12); border: 1px solid rgba(0, 255, 204, 0.4); color: #00ffcc; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 0.85rem;">"🚀 Open Studio Cockpit"</a>
+            </div>
+            <div style="margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: flex-start; gap: 0.4rem;">
+                <span style="font-size: 0.85rem;">"🔄"</span>
+                <p style="font-size: 0.72rem; color: #9ca3af; line-height: 1.35;">
+                    <strong style="color: #e5e7eb;">"Ephemeral Scale-to-Zero Sandbox:"</strong> " Nexus changes remain visible to other visitors until the active container shuts down or restarts; the next container starts with pristine SQLite defaults."
+                </p>
+            </div>
+        </section>
     }
 }
 
@@ -696,29 +699,8 @@ fn safe_project_url(url: &str) -> &str {
 fn render_content(projects: &[Project], experiences: &[Experience]) -> Markup {
     html! {
         <main class="content">
-            <section class="framework-callout" aria-label="Built with Rullst">
-                <span class="showcase-badge">"Rullst Portfolio Showcase"</span>
-                <h2>"Built entirely with Rullst v13.1.0-rc.1"</h2>
-                <p>"From the public portfolio to Nexus, Studio, and Generative AI integration: explore what you can build with the Rullst framework."</p>
-                <a href="https://rullst.win" rel="noreferrer">"Explore Rullst →"</a>
-            </section>
-            { render_community_callout() }
-            <section>
-                <h2 class="section-title">"Experience"</h2>
-                <div class="timeline">
-                    { rullst::html::RawHtml::new(experiences.iter().map(|e| format!(
-                        "<div class=\"timeline-item\">\
-                            <div class=\"exp-period\">{}</div>\
-                            <h3 class=\"exp-role\">{}</h3>\
-                            <div class=\"exp-company\">{}</div>\
-                            <p class=\"exp-desc\">{}</p>\
-                        </div>", escape_str(&e.period), escape_str(&e.role), escape_str(&e.company), escape_str(&e.description)
-                    )).collect::<Vec<_>>().join("")) }
-                </div>
-            </section>
-
-            <section>
-                <h2 class="section-title">"Projects Showcase"</h2>
+            <section id="projects" aria-labelledby="projects-heading">
+                <h2 class="section-title" id="projects-heading">"Projects Showcase"</h2>
                 <div class="projects-grid">
                     { rullst::html::RawHtml::new(projects.iter().map(|p| format!(
                         "<div class=\"project-card\">\
@@ -731,6 +713,31 @@ fn render_content(projects: &[Project], experiences: &[Experience]) -> Markup {
                     )).collect::<Vec<_>>().join("")) }
                 </div>
             </section>
+
+            <section id="experience" aria-labelledby="experience-heading">
+                <h2 class="section-title" id="experience-heading">"Experience"</h2>
+                <div class="timeline">
+                    { rullst::html::RawHtml::new(experiences.iter().map(|e| format!(
+                        "<div class=\"timeline-item\">\
+                            <div class=\"exp-period\">{}</div>\
+                            <h3 class=\"exp-role\">{}</h3>\
+                            <div class=\"exp-company\">{}</div>\
+                            <p class=\"exp-desc\">{}</p>\
+                        </div>", escape_str(&e.period), escape_str(&e.role), escape_str(&e.company), escape_str(&e.description)
+                    )).collect::<Vec<_>>().join("")) }
+                </div>
+            </section>
+
+            // Editing tools, community links and framework notes follow the portfolio content.
+            { render_sandbox_access() }
+            <section id="built-with-rullst" class="framework-callout" aria-label="Built with Rullst">
+                <span class="showcase-badge">"Rullst Portfolio Showcase"</span>
+                <h2>"Built entirely with Rullst v13.1.0-rc.1"</h2>
+                <div class="engine-badge">"cargo rullst new Portfolio Selected"</div>
+                <p>"From the public portfolio to Nexus, Studio, and Generative AI integration: explore what you can build with the Rullst framework."</p>
+                <a href="https://rullst.win" rel="noreferrer">"Explore Rullst →"</a>
+            </section>
+            { render_community_callout() }
         </main>
     }
 }
@@ -959,5 +966,75 @@ mod community_callout_tests {
         assert!(callout.contains("https://discord.gg/2ntKFtsSjw"));
         assert!(callout.contains("rel=\"noopener noreferrer\""));
         assert!(callout.contains("<section class=\"community-callout\""));
+    }
+}
+
+#[cfg(test)]
+mod layout_order_tests {
+    use super::*;
+    use rullst::db::RowSnapshot;
+
+    #[test]
+    fn portfolio_content_precedes_editing_tools_and_rullst_sections() {
+        let profile = Profile {
+            id: 1,
+            name: "Ada".into(),
+            title: "Engineer".into(),
+            subtitle: "Builds things".into(),
+            email: "ada@example.com".into(),
+            website: "https://example.com".into(),
+            avatar_url: "/static/rullst.png".into(),
+            github_url: "https://github.com/example".into(),
+            linkedin_url: "https://linkedin.com/in/example".into(),
+            snapshot: RowSnapshot::default(),
+        };
+        let projects = [Project {
+            id: 1,
+            title: "Project One".into(),
+            description: "First project".into(),
+            url: "https://example.com/one".into(),
+            tags: "Rust".into(),
+            is_featured: 1,
+            snapshot: RowSnapshot::default(),
+        }];
+        let experiences = [Experience {
+            id: 1,
+            role: "Role One".into(),
+            company: "Company".into(),
+            period: "2026".into(),
+            description: "Work".into(),
+            snapshot: RowSnapshot::default(),
+        }];
+        let skills = [Skill {
+            id: 1,
+            name: "Rust".into(),
+            category: "Languages".into(),
+            snapshot: RowSnapshot::default(),
+        }];
+        let page = render(&profile, &projects, &experiences, &skills, "token").to_string();
+        let position = |needle: &str| {
+            page.find(needle)
+                .unwrap_or_else(|| panic!("missing {needle}"))
+        };
+        let order = [
+            "id=\"contact\"",
+            "id=\"skills\"",
+            "id=\"projects\"",
+            "Project One",
+            "id=\"experience\"",
+            "Role One",
+            "id=\"sandbox\"",
+            "id=\"built-with-rullst\"",
+            "cargo rullst new Portfolio Selected",
+            "id=\"community-heading\"",
+        ];
+        for pair in order.windows(2) {
+            assert!(position(pair[0]) < position(pair[1]), "{pair:?}");
+        }
+        // Editing tools and community links are no longer in the sidebar.
+        let sidebar_end = position("</aside>");
+        assert!(position(PUBLIC_DEMO_USERNAME) > sidebar_end);
+        assert!(position("/nexus") > sidebar_end);
+        assert!(position("discord.gg") > sidebar_end);
     }
 }

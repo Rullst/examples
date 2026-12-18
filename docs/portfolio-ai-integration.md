@@ -116,7 +116,7 @@ A related question is whether an attacker could bypass the container's ephemeral
 
 ## 5. AI in Nexus CMS & Studio: Is the Admin Panel Vulnerable?
 
-The portfolio blueprint publishes sandbox credentials (`admin` / `SovereignPortfolio2026!`) in the sidebar to showcase the live **Nexus Admin CMS** (`/nexus`) and **Studio Cockpit** (`/studio`).
+The portfolio blueprint publishes sandbox credentials (`rullst_demo` / `RullstDemoAccess2026!`) in the "Live Sandbox Access" section at the bottom of the home page to showcase the live **Nexus Admin CMS** (`/nexus`) and **Studio Cockpit** (`/studio`).
 
 ### How Nexus AI Operates:
 * In `rullst-nexus/src/nexus/ai_chat.rs`, the AI Assistant is designed as a **schema explanation and SQL generator**:
