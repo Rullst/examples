@@ -1,5 +1,17 @@
+[app]
+# `behavior = "13.1"` (Rullst 13.1.0-rc.1) is deliberately not enabled. Its added
+# WAF rules refuse, with 403 in staging and production, visitor text that quotes
+# ordinary code: the assistant (/api/showcase-chat), the AI guardrail form and
+# the story form all receive questions such as `window.onload = init` or an
+# inline `<svg>` icon, and the only remedy is to exempt the whole path from WAF
+# body inspection (Rullst issues #1007 and #1013). `src/tests.rs` checks both
+# behaviors; revisit this setting when those issues are resolved.
+behavior = "13.0"
+
 [database]
-url = "sqlite://blog.db"
+url = "sqlite://blog.db?mode=rwc"
 
 [security]
-csp = "default-src 'self' https://unpkg.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com https://raw.githubusercontent.com data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://raw.githubusercontent.com https://*.githubusercontent.com; connect-src 'self' ws: wss:; frame-ancestors 'self';"
+# Every page, style, script and image is served by this application; the inline
+# scripts and htmx's `hx-on` handlers need 'unsafe-inline' and 'unsafe-eval'.
+csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';"

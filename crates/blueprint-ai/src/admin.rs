@@ -32,7 +32,7 @@ impl Blueprint {
     fn context(self) -> &'static str {
         match self {
             Self::Showcase => {
-                "The Showcase demonstrates HTMX server rendering, LiveView, Wasm islands, semantic CSS and file templates. Nexus manages posts (title, body, tenant_id). Public routes: /, /live-feed, /editor, /pico-demo, /templates-demo, /security-demo. Tenant scope must come from authenticated membership in a real application."
+                "The Showcase runs on Rullst 13.1.0-rc.1 and demonstrates server rendering with html! and htmx, the ORM (Active Record stories and repository queries), the security baseline and rullst-security defences, the rullst-ai guardrail with the offline mock provider, and Capital one-off checkouts with the Stripe and InfinitePay mocks. Nexus manages stories (title, body, tenant_id). Public routes: /, /ui, /posts/repository, /security-demo, /ai-assistant, /pricing. Tenant scope must come from authenticated membership in a real application."
             }
             Self::Portfolio => {
                 "The Portfolio publishes a profile, projects, skills and professional experience. Nexus manages those four model types. Help draft or review public copy and explain editing workflows. You have no private recruiter, contact or visitor data."

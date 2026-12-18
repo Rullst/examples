@@ -1,4 +1,4 @@
-﻿version: '3.8'
+version: '3.8'
 
 services:
   app:
@@ -11,6 +11,9 @@ services:
       - APP_ENV=production
       - RUST_LOG=info,rullst=info
       - DATABASE_URL=sqlite:///app/data/blog.db
+      - NEXUS_ADMIN_USERNAME=${NEXUS_ADMIN_USERNAME:-admin}
+      - NEXUS_ADMIN_PASSWORD=${NEXUS_ADMIN_PASSWORD:?set NEXUS_ADMIN_PASSWORD in .env}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
     volumes:
       - app_data:/app/data
     expose:

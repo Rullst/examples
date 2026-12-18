@@ -1,14 +1,20 @@
-﻿# ==============================================================================
+# ==============================================================================
 # Rullst Framework - Caddy Production Reverse Proxy
-# Automatic HTTPS via Let's Encrypt / ZeroSSL + WebSockets for LiveView
+# Automatic HTTPS via Let's Encrypt / ZeroSSL
 # ==============================================================================
 
 {$DOMAIN:localhost} {
-    # Encode responses using modern zstd and gzip algorithms
+    # Compress responses. The CSRF token in a page is masked per response, so
+    # compression does not reveal it (BREACH).
     encode zstd gzip
 
     # Reverse proxy to Rullst application
     reverse_proxy app:3000 {
+        # Stop routing to the app while /health fails, and hold requests for up
+        # to 15 seconds while it restarts instead of answering 503 at once.
+        health_uri /health
+        health_interval 5s
+        lb_try_duration 15s
         # Transparently pass client headers for RASP and security audit logs
         header_up X-Forwarded-Proto {scheme}
         header_up X-Real-IP {remote_host}

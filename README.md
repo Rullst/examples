@@ -11,7 +11,7 @@
 [![Live LMS Academy](https://img.shields.io/badge/live_lms-azure_container_apps-047857.svg?style=flat-square&logo=microsoftazure)](https://lms.rullst.win/)
 [![Live Portfolio](https://img.shields.io/badge/live_portfolio-azure_container_apps-7C3AED.svg?style=flat-square&logo=microsoftazure)](https://portfolio.rullst.win/)
 
-**Rullst Showcase & Blueprints — Portfolio, SaaS & LMS Academy on Rullst `v13.1.0-rc.1` · Showcase on Rullst `v12.3.0`.**
+**Rullst Showcase & Blueprints — Showcase, Portfolio, SaaS & LMS Academy on Rullst `v13.1.0-rc.1`.**
 
 [![Join Discord](https://img.shields.io/badge/Join_our_community-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/2ntKFtsSjw)
 
@@ -33,8 +33,8 @@ example is also governed by the engineering
 
 Welcome to the official showcase and blueprints repository for the **Rullst Framework**. This repository demonstrates how to architect, build, and deploy production-grade, sovereign web applications in pure Rust without JavaScript framework lock-in.
 
-This monorepository contains four live cloud applications across two framework lines — with **Portfolio**, **SaaS** and **LMS Academy** upgraded to **Rullst `v13.1.0-rc.1`**, **Showcase** maintained on **Rullst `v12.3.0`**, and the SaaS blueprint deliberately split into staging and production deployments:
-1. **🌐 Rullst Showcase App (`v12.3.0`):** Demonstrates the **5 Frontend Paradigms**, Active Record ORM, WAF security layers, Prompt Injection Shield, and Omni cross-platform capabilities.
+This monorepository contains four live cloud applications, all on **Rullst `v13.1.0-rc.1`**, with the SaaS blueprint deliberately split into staging and production deployments:
+1. **🌐 Rullst Showcase App (`v13.1.0-rc.1`):** Server rendering with `html!` and htmx, the ORM's Active Record and repository queries, the security baseline (CSRF, secure headers, WAF) and `rullst-security` runtime defences, the `rullst-ai` prompt guardrail, Capital one-off checkouts with the Stripe and InfinitePay mocks, and Nexus and Studio.
 2. **🎓 Rullst Academy (LMS Blueprint, `v13.1.0-rc.1`):** A full-featured, real-world educational platform with 13 SQLite migrations, course catalog, Argon2 authentication, monotonic lesson progress tracking, quizzes, certifications, and integrated **Nexus Admin CMS** + **Studio Dev Cockpit**.
 3. **💼 Rullst Portfolio Blueprint (`v13.1.0-rc.1`):** An ultra-fast, modern developer portfolio featuring dark glassmorphic UI, HTMX SSR, project showcase, experience timeline, skills matrix, and **Nexus Admin CMS**.
 4. **🚀 Rullst SaaS Blueprint (`v13.1.0-rc.1`):** An audited one-time Stripe checkout with separate
@@ -58,28 +58,38 @@ Explore all four public Rullst showcases below. The three applications in this r
 
 | Application | Rullst Version | Live Public URL | Key Features | Admin / Cockpit |
 | :--- | :--- | :--- | :--- | :--- |
-| **🌐 Rullst Showcase** | `v12.3.0` | [showcase.rullst.win](https://showcase.rullst.win) | 5 Web Paradigms, WAF Defense, LiveView, Active Record, Groq AI Copilot | 🛡️ **Nexus Admin:** [/nexus](https://showcase.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://showcase.rullst.win/studio)<br>*(Sandbox User: `rullst_demo` / Pass: `RullstDemoAccess2026!`)*<br>🤖 **Groq AI:** GPT-OSS 120B & Prompt Shield<br>📖 [Showcase Guide](docs/showcase-nexus-studio-ai-guide.md) |
+| **🌐 Rullst Showcase** | `v13.1.0-rc.1` | [showcase.rullst.win](https://showcase.rullst.win) | `html!` + htmx, Active Record & repository, security baseline, AI guardrail, Capital mocks, optional Groq assistant | 🛡️ **Nexus Admin:** [/nexus](https://showcase.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://showcase.rullst.win/studio)<br>*(Sandbox User: `rullst_demo` / Pass: `RullstDemoAccess2026!`)*<br>🤖 **Groq AI:** GPT-OSS 120B & Prompt Shield<br>📖 [Showcase Guide](docs/showcase-nexus-studio-ai-guide.md) |
 | **🎓 LMS Academy** | `v13.1.0-rc.1` | [lms.rullst.win](https://lms.rullst.win) | Courses, Real Argon2 Auth, Lesson Player, Quizzes, Certificates | 🛡️ **Nexus Admin:** [/nexus](https://lms.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://lms.rullst.win/studio)<br>*(Uses the same platform login; public demo tools show a read-only catalog preview)* |
 | **💼 Portfolio** | `v13.1.0-rc.1` | [portfolio.rullst.win](https://portfolio.rullst.win/) | Dark Glassmorphic UI, HTMX SSR, Project Showcase, Experience Timeline | 🛡️ **Nexus Admin:** [/nexus](https://portfolio.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://portfolio.rullst.win/studio)<br>*(Sandbox User: `rullst_demo` / Pass: `RullstDemoAccess2026!`)*<br>📖 [Portfolio Guide](docs/BLUEPRINT_PORTFOLIO.md) |
 | **🚀 SaaS** | `v13.1.0-rc.1` | [saas.rullst.win](https://saas.rullst.win) | Audited Stripe one-time checkout (staging sandbox + live production) | — |
 
 ---
 
-## 🏛️ The 5 Web Paradigms in One Binary (Blog Showcase Only / Roadmap v13)
+## 🌐 The Showcase App (repository root)
 
-> [!WARNING]
-> **Important Scope & Architecture Disclaimer (Roadmap Rullst v13.0):**  
-> This section and the "5 Web Paradigms in One Binary" demonstration exist **exclusively as an exploratory architectural preview inside the Blog Showcase example (`rullst-showcase` / `examples/blog`)**.  
-> This multi-paradigm unification **does NOT yet exist natively or completely within the core Rullst framework**. It is an experimental proof-of-concept targeted for potential inclusion in the **Rullst v13.0 Roadmap**.  
-> In **Rullst v12.0**, the framework focuses strictly on Sovereign Zero-Bundle SSR (`html!` macro + HTMX), Active Record ORM, RASP/WAF defense layers, and the Nexus Admin CMS.
+The root crate is the public showcase of Rullst `13.1.0-rc.1`. Each page uses the
+framework's real APIs, and its tests check every page and form through the same
+security baseline the server applies.
 
-| Paradigm | Route | Technology | Footprint | Ideal For |
-| :--- | :--- | :--- | :--- | :--- |
-| **⚡ Zero-Bundle SSR** | `/` | Declarative HTML5 + `html!` macro + HTMX | 0 KB JS | High-speed SEO pages, CRUD apps, Sub-millisecond TTFB |
-| **🔴 LiveView UI** | `/interactive-counter` | Server-driven UI over Tokio WebSockets | 0 Client JS | Real-time dashboards, live chats, collaborative tools |
-| **🏝️ Reactive Islands** | `/omni-demo` | WebAssembly micro-frontends | Isolated WASM | Complex charts, offline calculators, rich markdown |
-| **🎨 Classless CSS** | `/pico-demo` | Pure semantic HTML with Pico.css v2 engine | 0 JS / 0 NPM | Clean developer tooling, accessible responsive UIs |
-| **📄 Classic Layouts** | `/templates-demo` | File-based Jinja2 / Tera templates | Decoupled HTML | Designers migrating from Laravel, Rails, or Loco.rs |
+| Page | Route | What it shows |
+| :--- | :--- | :--- |
+| **Stories** | `/` | A CSRF-protected htmx form that saves posts with the ORM's Active Record API (`Post::save()`), tenant-scoped by a global query scope. |
+| **html! + htmx** | `/ui` | Fragments rendered with `@if`, `@for` and `@match` and swapped by htmx: a stateless counter and a live search over the 20 Rullst packages and their maturity tiers. |
+| **Repository queries** | `/posts/repository` | Parameterized SQL aggregation behind a repository type, mapped to domain structs. |
+| **Security** | `/security-demo` | The `Server` baseline (CSRF, secure headers, WAF in staging and production) and `rullst-security` runtime defences: RASP, DLP masking, the login jail, the timing guard and a `/wp-admin` honeypot. |
+| **AI guardrail** | `/ai-assistant` | `rullst-ai`'s prompt-injection filter and PII masking, then a request to the offline mock provider: no text leaves the server. |
+| **Capital checkout** | `/pricing` | Provider-neutral one-off checkouts with the Stripe and InfinitePay adapters, using explicit `mock_` credentials: no request reaches a provider and no money moves. |
+| **Nexus / Studio** | `/nexus`, `/studio` | The admin panel generated from the `Post` model and the developer control room, behind HTTP Basic credentials. |
+
+The floating assistant answers from local, server-side replies unless the
+visitor ticks its cloud box and the deployment configures `GROQ_API_KEY`; the
+message then goes through `rullst-ai`'s guarded client.
+
+`Rullst.toml` keeps `[app] behavior = "13.0"`: the WAF rules that `"13.1"` adds
+also refuse ordinary code that visitors type into these forms, such as
+`window.onload = init` or an inline SVG icon (Rullst issues
+[#1007](https://github.com/Rullst/Rullst/issues/1007) and
+[#1013](https://github.com/Rullst/Rullst/issues/1013)).
 
 ---
 
@@ -87,7 +97,7 @@ Explore all four public Rullst showcases below. The three applications in this r
 
 > [!TIP]
 > **Live Interactive Showcase (Open Sandbox):**  
-> **A simple showcase, built entirely with Rullst v12.** For lessons dedicated 100% to Rullst and Rust for children and adults, visit the real [Rullst Academy](https://academy.rullst.win).
+> **A simple showcase, built entirely with Rullst v13.** For lessons dedicated 100% to Rullst and Rust for children and adults, visit the real [Rullst Academy](https://academy.rullst.win).
 
 Use **demo@rullst.dev** / **RullstAcademy2026!** to [sign in](https://lms.rullst.win/login) once for the platform, Nexus and Studio. This is a shared public account; use fictional data only. Tool access previews the catalog without exposing personal records.
 
@@ -111,8 +121,8 @@ The **LMS Blueprint** is a full production-grade application generated via `carg
 
 The audited SaaS example (`Rullst v13.1.0-rc.1`) is published in two deliberately isolated
 environments: [permanent Stripe sandbox](https://saas-staging.rullst.win) and
-[customer-facing production](https://saas.rullst.win). **Rullst Capital `13.0.0-rc.2`**
-permanently removed the 9 deprecated v12 adapters (`Paddle`, `Lemon Squeezy`, `Polar`, `Razorpay`, `Mercado Pago`, `Alipay`, `Coinbase Commerce`, `PicPay`, `Wise`) and the Brazilian NFS-e fiscal module, retaining **only `StripeProvider` and the experimental `InfinitePayProvider`**. In parallel, `rullst-mail 13.0.0-rc.2` retains **only Resend, AWS SES, SendPulse, and SMTP**. This example enables an application-owned Stripe
+[customer-facing production](https://saas.rullst.win). **Rullst Capital `13.0.0-alpha.1`**
+permanently removed the 9 deprecated v12 adapters (`Paddle`, `Lemon Squeezy`, `Polar`, `Razorpay`, `Mercado Pago`, `Alipay`, `Coinbase Commerce`, `PicPay`, `Wise`) and the Brazilian NFS-e fiscal module, retaining **only `StripeProvider` and `InfinitePayProvider`** (one-off links on InfinitePay's public Checkout API). In the same release, `rullst-mail` kept **only Resend, AWS SES, SendPulse, and SMTP**. This example enables an application-owned Stripe
 one-time path after a server-side Price check; InfinitePay remains disabled here as a
 report/roadmap entry until a full hosted-link + webhook reconciliation contract is audited.
 Current Capital `v13.1.0-rc.1` capability boundaries are shown directly in its UI.
@@ -181,19 +191,21 @@ cargo rullst new my-app  --blueprint blank  # Minimal, pure high-performance ske
 git clone https://github.com/Rullst/examples.git
 cd examples
 
-# 2. Copy environment template
-cp .env.example .env
+# 2. Run the showcase server (Nexus and Studio need a password of 16+ characters)
+NEXUS_ADMIN_PASSWORD='choose-a-local-password' cargo run
 
-# 3. Run the showcase server
-cargo run
+# 3. Run its tests
+cargo test
 ```
 
-Access the local showcase endpoints:
+Access the local showcase endpoints (sign in to Nexus and Studio as `admin`, or
+the `NEXUS_ADMIN_USERNAME` you set, with that password):
 - 🌐 **Web Showcase:** [http://127.0.0.1:3000](http://127.0.0.1:3000)
-- 🛠️ **Rullst Studio (Dev Cockpit):** [http://127.0.0.1:5555](http://127.0.0.1:5555)
 - 🛡️ **Nexus Admin CMS:** [http://127.0.0.1:3000/nexus](http://127.0.0.1:3000/nexus)
+- 🚀 **Rullst Studio:** [http://127.0.0.1:3000/studio](http://127.0.0.1:3000/studio)
 
-The showcase's [Studio Cache Inspector](http://127.0.0.1:3000/studio/cache) displays real metrics from the template demo's shared in-memory Rullst cache. Open [`/templates-demo`](http://127.0.0.1:3000/templates-demo) twice to observe a miss followed by a hit. Entries expire after 60 seconds; the inspector refreshes every five seconds and reports live entries, hit rate, payload bytes, and remaining TTL. Payload size excludes allocator overhead, and metrics reset when the server process restarts.
+Without `APP_ENV`, the server runs in development, where the WAF only logs;
+`APP_ENV=production` makes it refuse matching requests with 403.
 
 ### Running the LMS Blueprint Locally
 ```bash
@@ -240,6 +252,7 @@ Unlike standard container builds that take 10–15 minutes to recompile all depe
 ```bash
 # Set your domain or public IP in .env
 echo "DOMAIN=blog.yourdomain.com" >> .env
+echo "NEXUS_ADMIN_PASSWORD=choose-a-long-unique-password" >> .env
 
 # Start Rullst + Caddy with automatic HTTPS
 podman-compose up -d --build

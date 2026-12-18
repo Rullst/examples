@@ -1,0 +1,85 @@
+<style>
+.nexus-sidebar-close-btn,
+#nexus-sidebar-backdrop {
+    display: none;
+}
+@media (max-width: 900px) {
+    #nexus-sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 95;
+    }
+    .nexus-sidebar.nexus-sidebar-open ~ #nexus-sidebar-backdrop,
+    body:has(.nexus-sidebar-open) #nexus-sidebar-backdrop {
+        display: block;
+    }
+    .nexus-sidebar {
+        z-index: 100 !important;
+        max-width: 85vw !important;
+        box-shadow: 12px 0 35px rgba(0, 0, 0, 0.6);
+    }
+    .nexus-sidebar-close-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--border);
+        color: #fff;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        margin-left: auto;
+        transition: background 0.15s ease;
+    }
+    .nexus-sidebar-close-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    try { localStorage.removeItem('htmx-history-cache'); } catch (_) { /* Storage can be disabled. */ }
+    const syncViewport = () => {
+        document.documentElement.style.setProperty('--nexus-viewport-height',
+            (window.visualViewport ? window.visualViewport.height : window.innerHeight) + 'px');
+    };
+    syncViewport();
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    const sidebar = document.getElementById('nexus-sidebar');
+    if (!sidebar) return;
+    const brand = sidebar.querySelector('.nexus-brand');
+    if (brand && !document.getElementById('nexus-sidebar-close')) {
+        const btn = document.createElement('button');
+        btn.id = 'nexus-sidebar-close';
+        btn.className = 'nexus-sidebar-close-btn';
+        btn.type = 'button';
+        btn.innerHTML = '&times;';
+        btn.setAttribute('aria-label', 'Close menu');
+        btn.onclick = (e) => {
+            e.preventDefault();
+            sidebar.classList.remove('nexus-sidebar-open');
+        };
+        brand.appendChild(btn);
+    }
+    if (!document.getElementById('nexus-sidebar-backdrop')) {
+        const backdrop = document.createElement('div');
+        backdrop.id = 'nexus-sidebar-backdrop';
+        backdrop.onclick = () => sidebar.classList.remove('nexus-sidebar-open');
+        document.body.appendChild(backdrop);
+    }
+    sidebar.querySelectorAll('a').forEach(a => {
+        a.addEventListener('click', () => sidebar.classList.remove('nexus-sidebar-open'));
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') sidebar.classList.remove('nexus-sidebar-open');
+    });
+});
+</script>

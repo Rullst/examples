@@ -4,7 +4,8 @@ pub struct UpdateShowcaseVersions;
 
 /// Version tags written by `m20260919000000_refresh_showcase`, keyed by project URL,
 /// with the tags for the Rullst release each application now runs. The Framework
-/// Showcase (`https://showcase.rullst.win`) is not listed: it still runs v12.3.0.
+/// Showcase (`https://showcase.rullst.win`) is updated by
+/// `m20261218000000_update_framework_showcase_version`.
 const VERSION_TAGS: [(&str, &str, &str); 4] = [
     (
         "https://rullst.win/",
