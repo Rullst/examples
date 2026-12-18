@@ -1,8 +1,8 @@
 use super::*;
-use axum::body::Body;
-use axum::extract::ConnectInfo;
-use axum::http::Method;
 use base64::Engine;
+use rullst_core::extract::ConnectInfo;
+use rullst_core::http::Method;
+use rullst_core::server::Body;
 use std::net::SocketAddr;
 use tower::ServiceExt;
 
@@ -10,14 +10,14 @@ fn app(blueprint: Blueprint, surface: Surface) -> Router {
     let policy = NexusAuthPolicy::basic("test-admin", "test-only-long-password").unwrap();
     let native = Router::new().route(
         "/",
-        axum::routing::get(|| async { Html("<html><body>Native panel</body></html>") }),
+        get(|| async { Html("<html><body>Native panel</body></html>") }),
     );
     Router::new()
         .nest(
             surface.prefix(),
             integrate(native, &policy, blueprint, surface).unwrap(),
         )
-        .layer(axum::Extension(
+        .layer(Extension(
             rullst_nexus::NexusVerifiedTls::from_trusted_tls_termination(),
         ))
 }

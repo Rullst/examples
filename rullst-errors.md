@@ -448,6 +448,8 @@ the `Referrer-Policy: no-referrer` notes).
 
 ### RULLST-007 — Upgrade rule flags any argument-less `.build()` in a file that mentions Nexus
 
+Issue: https://github.com/Rullst/Rullst/issues/1015
+
 **Classification:** false positive in the upgrade tool (review level).
 **Affected package:** `cargo-rullst` 13.1.0-rc.1
 (`src/generators/build/upgrade/rules/alpha6_deprecated.rs`, `method_rule`).
@@ -487,6 +489,8 @@ Add a negative test with a Tokio runtime builder in a file that imports
 Nexus.
 
 ### RULLST-008 — Upgrade rule ignores a `.gitignore` negation of `Cargo.lock`
+
+Issue: https://github.com/Rullst/Rullst/issues/1015
 
 **Classification:** false positive in the upgrade tool (review level).
 **Affected package:** `cargo-rullst` 13.1.0-rc.1

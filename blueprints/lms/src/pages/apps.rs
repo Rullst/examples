@@ -1,6 +1,6 @@
 // blueprints/lms/src/pages/apps.rs - Install-as-web-app page, browser guide and mobile preview
-use axum::response::{Html, IntoResponse};
 use rullst::html;
+use rullst::response::{Html, IntoResponse};
 
 pub async fn apps_page() -> impl IntoResponse {
     Html(html! {
@@ -588,12 +588,12 @@ pub async fn apps_page() -> impl IntoResponse {
 #[cfg(test)]
 mod tests {
     use super::apps_page;
-    use axum::response::IntoResponse;
+    use rullst::response::IntoResponse;
 
     #[tokio::test]
     async fn install_page_offers_the_web_app_without_native_packages() {
         let response = apps_page().await.into_response();
-        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        assert_eq!(response.status(), rullst::http::StatusCode::OK);
         let body = axum::body::to_bytes(response.into_body(), usize::MAX)
             .await
             .unwrap();

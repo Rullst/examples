@@ -158,9 +158,12 @@ document.addEventListener('DOMContentLoaded', () => {
 "#;
             let patched = html.replace("</body>", &format!("{patch}</body>"));
             parts.headers.remove(rullst::server::header::CONTENT_LENGTH);
-            return rullst::server::Response::from_parts(parts, axum::body::Body::from(patched));
+            return rullst::server::Response::from_parts(
+                parts,
+                rullst::server::Body::from(patched),
+            );
         }
-        rullst::server::Response::from_parts(parts, axum::body::Body::from(bytes))
+        rullst::server::Response::from_parts(parts, rullst::server::Body::from(bytes))
     }
 
     // The same explicit administrator policy protects Nexus, Studio and their AI.

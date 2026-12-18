@@ -1,12 +1,9 @@
 //! Platform sessions are the single login boundary for both embedded tools.
-use axum::{
-    extract::Request,
-    extract::State,
-    http::{HeaderValue, Method, header},
-    middleware::Next,
-    response::{Html, IntoResponse, Redirect, Response},
-};
 use base64::Engine;
+use rullst::extract::{Request, State};
+use rullst::http::{HeaderValue, Method, header};
+use rullst::middleware::Next;
+use rullst::response::{Html, IntoResponse, Redirect, Response};
 
 #[derive(Clone)]
 pub struct ToolAccess {
@@ -83,7 +80,7 @@ fn login_redirect(tool: &str, htmx: bool) -> Response {
     let target = format!("/login?next=/{tool}");
     let mut response = Redirect::to(&target).into_response();
     if htmx {
-        *response.status_mut() = axum::http::StatusCode::OK;
+        *response.status_mut() = rullst::http::StatusCode::OK;
         response
             .headers_mut()
             .insert("hx-redirect", HeaderValue::from_str(&target).unwrap());
@@ -97,7 +94,7 @@ pub async fn guard(State(access): State<ToolAccess>, mut req: Request, next: Nex
         return login_redirect(access.tool, htmx);
     };
     let Ok(key) = rullst::auth::get_app_key() else {
-        return axum::http::StatusCode::SERVICE_UNAVAILABLE.into_response();
+        return rullst::http::StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     let Ok(id) = rullst::auth::decrypt_session(&cookie, &key) else {
         return login_redirect(access.tool, htmx);
@@ -105,7 +102,7 @@ pub async fn guard(State(access): State<ToolAccess>, mut req: Request, next: Nex
     let user = match crate::models::user::User::find(id).await {
         Ok(Some(user)) => user,
         Ok(None) => return login_redirect(access.tool, htmx),
-        Err(_) => return axum::http::StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Err(_) => return rullst::http::StatusCode::SERVICE_UNAVAILABLE.into_response(),
     };
     let demo =
         crate::showcase::enabled() && user.id == 100 && user.email == crate::showcase::DEMO_EMAIL;
@@ -113,10 +110,10 @@ pub async fn guard(State(access): State<ToolAccess>, mut req: Request, next: Nex
         || (demo && !demo_route_allowed(access.tool, req.method(), req.uri().path()))
     {
         let message = "<section style='padding:2rem;color:#cbd5e1;background:#0f172a;font:16px system-ui'><h1>Public showcase preview</h1><p>The demo account can explore the catalog in Nexus and Studio. Personal records, AI queries and administrative changes require an authorized staff account.</p><p><a style='color:#6ee7b7' href='/'>Back to the showcase</a></p></section>";
-        let mut response = (axum::http::StatusCode::FORBIDDEN, Html(message)).into_response();
+        let mut response = (rullst::http::StatusCode::FORBIDDEN, Html(message)).into_response();
         // HTMX normally ignores 403 bodies; show the restriction inside the tool.
         if htmx {
-            *response.status_mut() = axum::http::StatusCode::OK;
+            *response.status_mut() = rullst::http::StatusCode::OK;
         }
         return response;
     }

@@ -81,7 +81,7 @@ fn login_destination(next: Option<&str>) -> &str {
 }
 
 pub async fn login_view(
-    axum::extract::Query(destination): axum::extract::Query<LoginDestination>,
+    rullst::extract::Query(destination): rullst::extract::Query<LoginDestination>,
     headers: HeaderMap,
     csrf: Option<Extension<rullst::security::CsrfToken>>,
     csp_nonce: Option<Extension<rullst::security::CspNonce>>,
