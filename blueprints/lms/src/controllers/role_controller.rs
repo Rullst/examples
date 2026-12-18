@@ -1,4 +1,6 @@
-use crate::services::role_service::{RoleError, grant_role, revoke_role_at};
+use crate::services::role_service::{
+    RoleError, grant_role, revoke_role_at,
+};
 use rullst::server::{Extension, IntoResponse, Json, Path, Response, StatusCode};
 use rullst_security::UserContext;
 use serde::Deserialize;
@@ -55,7 +57,9 @@ pub async fn grant(
     )
     .await
     {
-        Ok(receipt) if receipt.applied => (StatusCode::CREATED, Json(receipt)).into_response(),
+        Ok(receipt) if receipt.applied => {
+            (StatusCode::CREATED, Json(receipt)).into_response()
+        }
         Ok(receipt) => Json(receipt).into_response(),
         Err(error) => error_response(error),
     }

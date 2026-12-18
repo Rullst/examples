@@ -19,36 +19,15 @@ pub struct Activity {
 }
 
 impl NexusModel for Activity {
-    fn nexus_table() -> &'static str {
-        "activities"
-    }
-    fn nexus_label() -> &'static str {
-        "Activities"
-    }
-    fn nexus_icon() -> &'static str {
-        "🎯"
-    }
+    fn nexus_table() -> &'static str { "activities" }
+    fn nexus_label() -> &'static str { "Activities" }
+    fn nexus_icon() -> &'static str { "🎯" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "lesson_id",
-                "Lesson",
-                FieldKind::ForeignKey {
-                    table: "lessons",
-                    label_col: "title",
-                },
-            ),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("lesson_id", "Lesson", FieldKind::ForeignKey { table: "lessons", label_col: "title" }),
             FieldMeta::new("title", "Title", FieldKind::Text),
-            FieldMeta::new(
-                "activity_kind",
-                "Kind",
-                FieldKind::Enum {
-                    options: vec!["quiz", "exercise", "project", "game"],
-                },
-            ),
+            FieldMeta::new("activity_kind", "Kind", FieldKind::Enum { options: vec!["quiz", "exercise", "project", "game"] }),
             FieldMeta::new("max_score", "Maximum Score", FieldKind::Number),
             FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text),
             FieldMeta::new("season_key", "Season", FieldKind::Text),

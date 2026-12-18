@@ -1,7 +1,9 @@
 use crate::services::assessment_service::{
     AssessmentError, QuizAnswerInput, QuizSubmission, grade_quiz,
 };
-use crate::services::assessment_timing_service::{QuizStartError, QuizStartRequest, start_quiz};
+use crate::services::assessment_timing_service::{
+    QuizStartError, QuizStartRequest, start_quiz,
+};
 use rullst::server::{Extension, Form, IntoResponse, Json, Path, Response, StatusCode};
 use rullst_security::UserContext;
 use serde::Deserialize;

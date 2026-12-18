@@ -27,13 +27,7 @@ fn learning_error_response(error: LearningError) -> Response {
             StatusCode::SERVICE_UNAVAILABLE
         }
     };
-    (
-        status,
-        status
-            .canonical_reason()
-            .unwrap_or("Learning request failed"),
-    )
-        .into_response()
+    (status, status.canonical_reason().unwrap_or("Learning request failed")).into_response()
 }
 
 fn progress_error_response(error: ProgressError) -> Response {
@@ -56,7 +50,7 @@ pub async fn enroll(
         Ok(_) => {
             if let Ok(pool) = rullst::db::Orm::pool() {
                 let first_lesson = rullst::db::sqlx::query_scalar::<_, i32>(
-                    "SELECT id FROM lessons WHERE course_id = ? ORDER BY id ASC LIMIT 1",
+                    "SELECT id FROM lessons WHERE course_id = ? ORDER BY id ASC LIMIT 1"
                 )
                 .bind(course_id)
                 .fetch_optional(pool)

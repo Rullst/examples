@@ -15,37 +15,16 @@ pub struct CourseModule {
 }
 
 impl NexusModel for CourseModule {
-    fn nexus_table() -> &'static str {
-        "course_modules"
-    }
-    fn nexus_label() -> &'static str {
-        "Course Modules"
-    }
-    fn nexus_icon() -> &'static str {
-        "🧭"
-    }
+    fn nexus_table() -> &'static str { "course_modules" }
+    fn nexus_label() -> &'static str { "Course Modules" }
+    fn nexus_icon() -> &'static str { "🧭" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "course_id",
-                "Course",
-                FieldKind::ForeignKey {
-                    table: "courses",
-                    label_col: "title",
-                },
-            ),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }),
             FieldMeta::new("title", "Title", FieldKind::Text),
             FieldMeta::new("position", "Position", FieldKind::Number),
-            FieldMeta::new(
-                "status",
-                "Status",
-                FieldKind::Enum {
-                    options: vec!["draft", "published", "archived"],
-                },
-            ),
+            FieldMeta::new("status", "Status", FieldKind::Enum { options: vec!["draft", "published", "archived"] }),
             FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
             FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]

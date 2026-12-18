@@ -1,7 +1,7 @@
 use super::{
     ACTIVITY_SCHEMA_VERSION, ActivityAttempt, ActivityContractError, ActivityEvaluator,
-    ActivityKind, ActivitySubmissionError, AuthoritativeActivityOutcome, ValidatedActivityResult,
-    evaluate_activity, valid_key, valid_policy_binding, valid_sha256,
+    ActivityKind, ActivitySubmissionError, AuthoritativeActivityOutcome,
+    ValidatedActivityResult, evaluate_activity, valid_key, valid_policy_binding, valid_sha256,
 };
 use crate::services::learning_service::authorize_lesson;
 use crate::services::score_service::{ScoreReceipt, record_activity_result};
@@ -176,19 +176,17 @@ pub async fn submit_typed_answer_at(
         .await
         .map_err(ActivitySubmissionError::Access)?;
     let policy_sql = match driver {
-        "postgres" => {
-            "SELECT activity_kind, max_score, ruleset_version, evidence_sha256, config_json FROM activities WHERE id = $1"
-        }
-        _ => {
-            "SELECT activity_kind, max_score, ruleset_version, evidence_sha256, config_json FROM activities WHERE id = ?"
-        }
+        "postgres" => "SELECT activity_kind, max_score, ruleset_version, evidence_sha256, config_json FROM activities WHERE id = $1",
+        _ => "SELECT activity_kind, max_score, ruleset_version, evidence_sha256, config_json FROM activities WHERE id = ?",
     };
-    let policy = rullst::db::sqlx::query_as::<_, (String, i32, String, String, String)>(policy_sql)
-        .bind(activity_id)
-        .fetch_optional(pool)
-        .await
-        .map_err(|error| ActivitySubmissionError::Database(error.into()))?
-        .ok_or(ActivitySubmissionError::NotFound)?;
+    let policy = rullst::db::sqlx::query_as::<_, (String, i32, String, String, String)>(
+        policy_sql,
+    )
+    .bind(activity_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| ActivitySubmissionError::Database(error.into()))?
+    .ok_or(ActivitySubmissionError::NotFound)?;
     if policy.0 != "exercise" || policy.4.len() > 8_192 {
         return Err(ActivitySubmissionError::InvalidPolicy);
     }

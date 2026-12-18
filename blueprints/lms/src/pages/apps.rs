@@ -406,7 +406,7 @@ pub async fn apps_page() -> impl IntoResponse {
                             </div>
                         </main>
 
-
+                        
                         <aside class="sim-wrapper">
                             <div class="sim-title">"📱 Live Mobile Simulator"</div>
                             <div class="sim-subtitle">"Previewing responsive view in real-time"</div>
@@ -441,7 +441,7 @@ pub async fn apps_page() -> impl IntoResponse {
                     </div>
                 </div>
 
-
+                
                 <div id="pwa-modal" class="modal-backdrop" style="display:none" onclick="closeModal(event)">
                     <div class="modal-card" onclick="event.stopPropagation()">
                         <div class="modal-header">

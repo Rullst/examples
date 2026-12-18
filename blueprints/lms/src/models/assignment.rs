@@ -18,29 +18,13 @@ pub struct Assignment {
 }
 
 impl NexusModel for Assignment {
-    fn nexus_table() -> &'static str {
-        "assignments"
-    }
-    fn nexus_label() -> &'static str {
-        "Assignments"
-    }
-    fn nexus_icon() -> &'static str {
-        "📝"
-    }
+    fn nexus_table() -> &'static str { "assignments" }
+    fn nexus_label() -> &'static str { "Assignments" }
+    fn nexus_icon() -> &'static str { "📝" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "lesson_id",
-                "Lesson",
-                FieldKind::ForeignKey {
-                    table: "lessons",
-                    label_col: "title",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("lesson_id", "Lesson", FieldKind::ForeignKey { table: "lessons", label_col: "title" }).readonly(),
             FieldMeta::new("title", "Title", FieldKind::Text).readonly(),
             FieldMeta::new("instructions", "Instructions", FieldKind::Textarea).readonly(),
             FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),

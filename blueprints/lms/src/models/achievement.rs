@@ -16,20 +16,12 @@ pub struct Achievement {
 }
 
 impl NexusModel for Achievement {
-    fn nexus_table() -> &'static str {
-        "achievements"
-    }
-    fn nexus_label() -> &'static str {
-        "Achievements"
-    }
-    fn nexus_icon() -> &'static str {
-        "🏆"
-    }
+    fn nexus_table() -> &'static str { "achievements" }
+    fn nexus_label() -> &'static str { "Achievements" }
+    fn nexus_icon() -> &'static str { "🏆" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
             FieldMeta::new("code", "Stable Code", FieldKind::Text),
             FieldMeta::new("name", "Name", FieldKind::Text),
             FieldMeta::new("description", "Description", FieldKind::Textarea),

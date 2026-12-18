@@ -21,48 +21,16 @@ pub struct QuizAttempt {
 }
 
 impl NexusModel for QuizAttempt {
-    fn nexus_table() -> &'static str {
-        "quiz_attempts"
-    }
-    fn nexus_label() -> &'static str {
-        "Quiz Attempts"
-    }
-    fn nexus_icon() -> &'static str {
-        "📝"
-    }
+    fn nexus_table() -> &'static str { "quiz_attempts" }
+    fn nexus_label() -> &'static str { "Quiz Attempts" }
+    fn nexus_icon() -> &'static str { "📝" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
             FieldMeta::new("attempt_key", "Attempt Key", FieldKind::Text).readonly(),
-            FieldMeta::new(
-                "quiz_id",
-                "Quiz",
-                FieldKind::ForeignKey {
-                    table: "quizzes",
-                    label_col: "title",
-                },
-            )
-            .readonly(),
-            FieldMeta::new(
-                "actor_user_id",
-                "Actor",
-                FieldKind::ForeignKey {
-                    table: "users",
-                    label_col: "email",
-                },
-            )
-            .readonly(),
-            FieldMeta::new(
-                "subject_user_id",
-                "Learner",
-                FieldKind::ForeignKey {
-                    table: "users",
-                    label_col: "email",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("quiz_id", "Quiz", FieldKind::ForeignKey { table: "quizzes", label_col: "title" }).readonly(),
+            FieldMeta::new("actor_user_id", "Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
             FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
             FieldMeta::new("status", "Status", FieldKind::Text).readonly(),
             FieldMeta::new("score_percent", "Score %", FieldKind::Number).readonly(),

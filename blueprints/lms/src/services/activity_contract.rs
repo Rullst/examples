@@ -114,7 +114,9 @@ impl ActivityClientManifest {
                     return Err(ActivityContractError::InvalidField("wasm_sha256"));
                 }
                 if !(1..=16 * 1024 * 1024).contains(&self.artifact_size_bytes) {
-                    return Err(ActivityContractError::InvalidField("artifact_size_bytes"));
+                    return Err(ActivityContractError::InvalidField(
+                        "artifact_size_bytes",
+                    ));
                 }
                 Ok(())
             }
@@ -214,12 +216,8 @@ impl std::fmt::Display for ActivityContractError {
         match self {
             Self::Forbidden => formatter.write_str("activity access denied"),
             Self::InvalidIdentity => formatter.write_str("authenticated activity actor is invalid"),
-            Self::UnsupportedSchemaVersion(version) => {
-                write!(formatter, "unsupported activity schema version: {version}")
-            }
-            Self::InvalidField(field) => {
-                write!(formatter, "invalid activity contract field: {field}")
-            }
+            Self::UnsupportedSchemaVersion(version) => write!(formatter, "unsupported activity schema version: {version}"),
+            Self::InvalidField(field) => write!(formatter, "invalid activity contract field: {field}"),
         }
     }
 }
@@ -276,8 +274,12 @@ fn validate_attempt(
         .user_id
         .parse::<i32>()
         .map_err(|_| ActivityContractError::InvalidIdentity)?;
-    RbacGuard::authorize_owner_or_role(context, &attempt.subject_user_id.to_string(), "admin")
-        .map_err(|_| ActivityContractError::Forbidden)?;
+    RbacGuard::authorize_owner_or_role(
+        context,
+        &attempt.subject_user_id.to_string(),
+        "admin",
+    )
+    .map_err(|_| ActivityContractError::Forbidden)?;
 
     if attempt.activity_id <= 0
         || attempt.subject_user_id <= 0
@@ -372,3 +374,4 @@ pub fn evaluate_activity<E: ActivityEvaluator>(
         result,
     })
 }
+

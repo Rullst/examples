@@ -56,7 +56,14 @@ pub async fn submit_single_choice(
     activity_id: i32,
     request: SingleChoiceRequest,
 ) -> Result<ScoreReceipt, ActivitySubmissionError> {
-    submit_single_choice_at(context, subject_user_id, activity_id, request, unix_now()?).await
+    submit_single_choice_at(
+        context,
+        subject_user_id,
+        activity_id,
+        request,
+        unix_now()?,
+    )
+    .await
 }
 
 pub async fn submit_single_choice_at(
@@ -91,31 +98,35 @@ pub async fn submit_single_choice_at(
         .map_err(ActivitySubmissionError::Access)?;
 
     let policy_sql = match driver {
-        "postgres" => {
-            "SELECT activity_kind, max_score, ruleset_version, evidence_sha256, config_json FROM activities WHERE id = $1"
-        }
-        _ => {
-            "SELECT activity_kind, max_score, ruleset_version, evidence_sha256, config_json FROM activities WHERE id = ?"
-        }
+        "postgres" => "SELECT activity_kind, max_score, ruleset_version, evidence_sha256, config_json FROM activities WHERE id = $1",
+        _ => "SELECT activity_kind, max_score, ruleset_version, evidence_sha256, config_json FROM activities WHERE id = ?",
     };
-    let policy = rullst::db::sqlx::query_as::<_, (String, i32, String, String, String)>(policy_sql)
-        .bind(activity_id)
-        .fetch_optional(pool)
-        .await
-        .map_err(|error| ActivitySubmissionError::Database(error.into()))?
-        .ok_or(ActivitySubmissionError::NotFound)?;
+    let policy = rullst::db::sqlx::query_as::<_, (String, i32, String, String, String)>(
+        policy_sql,
+    )
+    .bind(activity_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|error| ActivitySubmissionError::Database(error.into()))?
+    .ok_or(ActivitySubmissionError::NotFound)?;
     if policy.0 != "exercise" || policy.4.len() > 8_192 {
         return Err(ActivitySubmissionError::InvalidPolicy);
     }
     let config: SingleChoicePolicyV1 =
         serde_json::from_str(&policy.4).map_err(|_| ActivitySubmissionError::InvalidPolicy)?;
-    if config.schema_version != 1 || config.mode != "single_choice" || config.correct_option_id <= 0
+    if config.schema_version != 1
+        || config.mode != "single_choice"
+        || config.correct_option_id <= 0
     {
         return Err(ActivitySubmissionError::InvalidPolicy);
     }
-    let evaluator =
-        SingleChoiceEvaluator::new(config.correct_option_id, policy.1, policy.3, policy.4)
-            .map_err(ActivitySubmissionError::Contract)?;
+    let evaluator = SingleChoiceEvaluator::new(
+        config.correct_option_id,
+        policy.1,
+        policy.3,
+        policy.4,
+    )
+    .map_err(ActivitySubmissionError::Contract)?;
     let validated = evaluate_activity(
         context,
         ActivityAttempt {

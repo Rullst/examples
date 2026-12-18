@@ -114,30 +114,12 @@ pub async fn grade_quiz_at(
     let pool = rullst::db::Orm::pool()?;
     let driver = rullst::db::Orm::driver()?;
     let quiz_sql = match driver {
-        "postgres" => {
-            "SELECT quizzes.lesson_id, quizzes.passing_score, quizzes.max_attempts, quizzes.time_limit_seconds, quizzes.ruleset_version, quizzes.status, lessons.course_id, quizzes.activity_id, quizzes.season_key, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.evidence_sha256 FROM quizzes INNER JOIN lessons ON lessons.id = quizzes.lesson_id INNER JOIN activities ON activities.id = quizzes.activity_id WHERE quizzes.id = $1"
-        }
-        _ => {
-            "SELECT quizzes.lesson_id, quizzes.passing_score, quizzes.max_attempts, quizzes.time_limit_seconds, quizzes.ruleset_version, quizzes.status, lessons.course_id, quizzes.activity_id, quizzes.season_key, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.evidence_sha256 FROM quizzes INNER JOIN lessons ON lessons.id = quizzes.lesson_id INNER JOIN activities ON activities.id = quizzes.activity_id WHERE quizzes.id = ?"
-        }
+        "postgres" => "SELECT quizzes.lesson_id, quizzes.passing_score, quizzes.max_attempts, quizzes.time_limit_seconds, quizzes.ruleset_version, quizzes.status, lessons.course_id, quizzes.activity_id, quizzes.season_key, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.evidence_sha256 FROM quizzes INNER JOIN lessons ON lessons.id = quizzes.lesson_id INNER JOIN activities ON activities.id = quizzes.activity_id WHERE quizzes.id = $1",
+        _ => "SELECT quizzes.lesson_id, quizzes.passing_score, quizzes.max_attempts, quizzes.time_limit_seconds, quizzes.ruleset_version, quizzes.status, lessons.course_id, quizzes.activity_id, quizzes.season_key, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.evidence_sha256 FROM quizzes INNER JOIN lessons ON lessons.id = quizzes.lesson_id INNER JOIN activities ON activities.id = quizzes.activity_id WHERE quizzes.id = ?",
     };
     let quiz = rullst::db::sqlx::query_as::<
         _,
-        (
-            i32,
-            i32,
-            i32,
-            i32,
-            String,
-            String,
-            i32,
-            i32,
-            String,
-            String,
-            i32,
-            String,
-            String,
-        ),
+        (i32, i32, i32, i32, String, String, i32, i32, String, String, i32, String, String),
     >(quiz_sql)
     .bind(submission.quiz_id)
     .fetch_optional(pool)
@@ -145,13 +127,11 @@ pub async fn grade_quiz_at(
     .map_err(|error| AssessmentError::Database(error.into()))?
     .ok_or(AssessmentError::NotFound)?;
     authorize_lesson(submission.subject_user_id, context, quiz.0).await?;
-    let school_id =
-        school_service::context_school_id(context)
-            .await
-            .map_err(|error| match error {
-                school_service::SchoolError::Database(error) => AssessmentError::Database(error),
-                _ => AssessmentError::InvalidField("school scope"),
-            })?;
+    let school_id = school_service::context_school_id(context).await
+        .map_err(|error| match error {
+            school_service::SchoolError::Database(error) => AssessmentError::Database(error),
+            _ => AssessmentError::InvalidField("school scope"),
+        })?;
     if quiz.5 != "published" {
         return Err(AssessmentError::NotPublished);
     }
@@ -166,10 +146,7 @@ pub async fn grade_quiz_at(
         || !(1..=1_000_000).contains(&quiz.10)
         || quiz.11 != quiz.4
         || quiz.12.len() != 64
-        || !quiz
-            .12
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
+        || !quiz.12.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
     {
         return Err(AssessmentError::InvalidField("quiz rules"));
     }
@@ -179,12 +156,8 @@ pub async fn grade_quiz_at(
         .await
         .map_err(|error| AssessmentError::Database(error.into()))?;
     let replay_sql = match driver {
-        "postgres" => {
-            "SELECT quiz_id, subject_user_id, ruleset_version, score_percent, points_awarded, max_points FROM quiz_attempts WHERE attempt_key = $1"
-        }
-        _ => {
-            "SELECT quiz_id, subject_user_id, ruleset_version, score_percent, points_awarded, max_points FROM quiz_attempts WHERE attempt_key = ?"
-        }
+        "postgres" => "SELECT quiz_id, subject_user_id, ruleset_version, score_percent, points_awarded, max_points FROM quiz_attempts WHERE attempt_key = $1",
+        _ => "SELECT quiz_id, subject_user_id, ruleset_version, score_percent, points_awarded, max_points FROM quiz_attempts WHERE attempt_key = ?",
     };
     let replay = rullst::db::sqlx::query_as::<_, (i32, i32, String, i32, i32, i32)>(replay_sql)
         .bind(&submission.attempt_key)
@@ -212,19 +185,16 @@ pub async fn grade_quiz_at(
     }
 
     let session_sql = match driver {
-        "postgres" => {
-            "SELECT quiz_id, subject_user_id, ruleset_version, status, started_at_epoch, expires_at_epoch, presentation_json FROM quiz_attempt_sessions WHERE attempt_key = $1"
-        }
-        _ => {
-            "SELECT quiz_id, subject_user_id, ruleset_version, status, started_at_epoch, expires_at_epoch, presentation_json FROM quiz_attempt_sessions WHERE attempt_key = ?"
-        }
+        "postgres" => "SELECT quiz_id, subject_user_id, ruleset_version, status, started_at_epoch, expires_at_epoch, presentation_json FROM quiz_attempt_sessions WHERE attempt_key = $1",
+        _ => "SELECT quiz_id, subject_user_id, ruleset_version, status, started_at_epoch, expires_at_epoch, presentation_json FROM quiz_attempt_sessions WHERE attempt_key = ?",
     };
-    let session =
-        rullst::db::sqlx::query_as::<_, (i32, i32, String, String, i64, i64, String)>(session_sql)
-            .bind(&submission.attempt_key)
-            .fetch_optional(&mut *transaction)
-            .await
-            .map_err(|error| AssessmentError::Database(error.into()))?;
+    let session = rullst::db::sqlx::query_as::<_, (i32, i32, String, String, i64, i64, String)>(
+        session_sql,
+    )
+    .bind(&submission.attempt_key)
+    .fetch_optional(&mut *transaction)
+    .await
+    .map_err(|error| AssessmentError::Database(error.into()))?;
     let timed_presentation = if let Some(value) = session {
         if value.0 != submission.quiz_id
             || value.1 != submission.subject_user_id
@@ -248,12 +218,8 @@ pub async fn grade_quiz_at(
     };
 
     let count_sql = match driver {
-        "postgres" => {
-            "SELECT COUNT(*) FROM quiz_attempts WHERE subject_user_id = $1 AND quiz_id = $2 AND ruleset_version = $3 AND status = $4"
-        }
-        _ => {
-            "SELECT COUNT(*) FROM quiz_attempts WHERE subject_user_id = ? AND quiz_id = ? AND ruleset_version = ? AND status = ?"
-        }
+        "postgres" => "SELECT COUNT(*) FROM quiz_attempts WHERE subject_user_id = $1 AND quiz_id = $2 AND ruleset_version = $3 AND status = $4",
+        _ => "SELECT COUNT(*) FROM quiz_attempts WHERE subject_user_id = ? AND quiz_id = ? AND ruleset_version = ? AND status = ?",
     };
     let attempts = rullst::db::sqlx::query_scalar::<_, i64>(count_sql)
         .bind(submission.subject_user_id)
@@ -268,12 +234,8 @@ pub async fn grade_quiz_at(
     }
 
     let question_sql = match driver {
-        "postgres" => {
-            "SELECT id, points FROM quiz_questions WHERE quiz_id = $1 AND enabled = $2 ORDER BY position ASC, id ASC"
-        }
-        _ => {
-            "SELECT id, points FROM quiz_questions WHERE quiz_id = ? AND enabled = ? ORDER BY position ASC, id ASC"
-        }
+        "postgres" => "SELECT id, points FROM quiz_questions WHERE quiz_id = $1 AND enabled = $2 ORDER BY position ASC, id ASC",
+        _ => "SELECT id, points FROM quiz_questions WHERE quiz_id = ? AND enabled = ? ORDER BY position ASC, id ASC",
     };
     let questions = rullst::db::sqlx::query_as::<_, (i32, i32)>(question_sql)
         .bind(submission.quiz_id)
@@ -285,12 +247,8 @@ pub async fn grade_quiz_at(
         return Err(AssessmentError::InvalidField("answer coverage"));
     }
     let option_sql = match driver {
-        "postgres" => {
-            "SELECT quiz_options.id, quiz_options.question_id, quiz_options.is_correct FROM quiz_options INNER JOIN quiz_questions ON quiz_questions.id = quiz_options.question_id WHERE quiz_questions.quiz_id = $1 AND quiz_questions.enabled = $2"
-        }
-        _ => {
-            "SELECT quiz_options.id, quiz_options.question_id, quiz_options.is_correct FROM quiz_options INNER JOIN quiz_questions ON quiz_questions.id = quiz_options.question_id WHERE quiz_questions.quiz_id = ? AND quiz_questions.enabled = ?"
-        }
+        "postgres" => "SELECT quiz_options.id, quiz_options.question_id, quiz_options.is_correct FROM quiz_options INNER JOIN quiz_questions ON quiz_questions.id = quiz_options.question_id WHERE quiz_questions.quiz_id = $1 AND quiz_questions.enabled = $2",
+        _ => "SELECT quiz_options.id, quiz_options.question_id, quiz_options.is_correct FROM quiz_options INNER JOIN quiz_questions ON quiz_questions.id = quiz_options.question_id WHERE quiz_questions.quiz_id = ? AND quiz_questions.enabled = ?",
     };
     let options = rullst::db::sqlx::query_as::<_, (i32, i32, i32)>(option_sql)
         .bind(submission.quiz_id)
@@ -302,14 +260,8 @@ pub async fn grade_quiz_at(
         !presentation_matches(
             presentation,
             &submission.ruleset_version,
-            &questions
-                .iter()
-                .map(|question| question.0)
-                .collect::<Vec<_>>(),
-            &options
-                .iter()
-                .map(|option| (option.1, option.0))
-                .collect::<Vec<_>>(),
+            &questions.iter().map(|question| question.0).collect::<Vec<_>>(),
+            &options.iter().map(|option| (option.1, option.0)).collect::<Vec<_>>(),
         )
     }) {
         return Err(AssessmentError::InvalidField("quiz presentation binding"));
@@ -369,12 +321,8 @@ pub async fn grade_quiz_at(
         return Err(AssessmentError::InvalidField("activity maximum score"));
     }
     let attempt_sql = match driver {
-        "postgres" => {
-            "INSERT INTO quiz_attempts (attempt_key, quiz_id, actor_user_id, subject_user_id, ruleset_version, status, score_percent, points_awarded, max_points, graded_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO quiz_attempts (attempt_key, quiz_id, actor_user_id, subject_user_id, ruleset_version, status, score_percent, points_awarded, max_points, graded_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
+        "postgres" => "INSERT INTO quiz_attempts (attempt_key, quiz_id, actor_user_id, subject_user_id, ruleset_version, status, score_percent, points_awarded, max_points, graded_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO quiz_attempts (attempt_key, quiz_id, actor_user_id, subject_user_id, ruleset_version, status, score_percent, points_awarded, max_points, graded_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     };
     rullst::db::sqlx::query(attempt_sql)
         .bind(&submission.attempt_key)
@@ -390,21 +338,19 @@ pub async fn grade_quiz_at(
         .execute(&mut *transaction)
         .await
         .map_err(|error| AssessmentError::Database(error.into()))?;
-    let attempt_id = rullst::db::sqlx::query_scalar::<_, i32>(match driver {
-        "postgres" => "SELECT id FROM quiz_attempts WHERE attempt_key = $1",
-        _ => "SELECT id FROM quiz_attempts WHERE attempt_key = ?",
-    })
+    let attempt_id = rullst::db::sqlx::query_scalar::<_, i32>(
+        match driver {
+            "postgres" => "SELECT id FROM quiz_attempts WHERE attempt_key = $1",
+            _ => "SELECT id FROM quiz_attempts WHERE attempt_key = ?",
+        },
+    )
     .bind(&submission.attempt_key)
     .fetch_one(&mut *transaction)
     .await
     .map_err(|error| AssessmentError::Database(error.into()))?;
     let answer_sql = match driver {
-        "postgres" => {
-            "INSERT INTO quiz_answers (attempt_id, question_id, option_id, correct, points_awarded, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO quiz_answers (attempt_id, question_id, option_id, correct, points_awarded, created_at, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
+        "postgres" => "INSERT INTO quiz_answers (attempt_id, question_id, option_id, correct, points_awarded, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO quiz_answers (attempt_id, question_id, option_id, correct, points_awarded, created_at, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     };
     for answer in graded_answers {
         rullst::db::sqlx::query(answer_sql)
@@ -420,12 +366,8 @@ pub async fn grade_quiz_at(
 
     let score_idempotency_key = format!("quiz:{}", submission.attempt_key);
     let score_sql = match driver {
-        "postgres" => {
-            "INSERT INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES ($1, 2, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, $10, $11, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES (?, 2, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
+        "postgres" => "INSERT INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES ($1, 2, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, $10, $11, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES (?, 2, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     };
     rullst::db::sqlx::query(score_sql)
         .bind(&score_idempotency_key)
@@ -443,15 +385,9 @@ pub async fn grade_quiz_at(
         .await
         .map_err(|error| AssessmentError::Database(error.into()))?;
     let leaderboard_sql = match driver {
-        "postgres" => {
-            "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = leaderboard_entries.score + EXCLUDED.score, updated_at = CURRENT_TIMESTAMP"
-        }
-        "mysql" => {
-            "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE score = score + VALUES(score), updated_at = CURRENT_TIMESTAMP"
-        }
-        _ => {
-            "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = leaderboard_entries.score + excluded.score, updated_at = CURRENT_TIMESTAMP"
-        }
+        "postgres" => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = leaderboard_entries.score + EXCLUDED.score, updated_at = CURRENT_TIMESTAMP",
+        "mysql" => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE score = score + VALUES(score), updated_at = CURRENT_TIMESTAMP",
+        _ => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = leaderboard_entries.score + excluded.score, updated_at = CURRENT_TIMESTAMP",
     };
     rullst::db::sqlx::query(leaderboard_sql)
         .bind(submission.subject_user_id)
@@ -492,12 +428,8 @@ pub async fn grade_quiz_at(
     })
     .to_string();
     let outbox_sql = match driver {
-        "postgres" => {
-            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
+        "postgres" => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     };
     rullst::db::sqlx::query(outbox_sql)
         .bind(school_id)
@@ -527,12 +459,8 @@ pub async fn grade_quiz_at(
         .map_err(|error| AssessmentError::Database(error.into()))?;
     if timed_presentation.is_some() {
         let session_update_sql = match driver {
-            "postgres" => {
-                "UPDATE quiz_attempt_sessions SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE attempt_key = $2 AND quiz_id = $3 AND subject_user_id = $4 AND ruleset_version = $5 AND status = $6"
-            }
-            _ => {
-                "UPDATE quiz_attempt_sessions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE attempt_key = ? AND quiz_id = ? AND subject_user_id = ? AND ruleset_version = ? AND status = ?"
-            }
+            "postgres" => "UPDATE quiz_attempt_sessions SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE attempt_key = $2 AND quiz_id = $3 AND subject_user_id = $4 AND ruleset_version = $5 AND status = $6",
+            _ => "UPDATE quiz_attempt_sessions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE attempt_key = ? AND quiz_id = ? AND subject_user_id = ? AND ruleset_version = ? AND status = ?",
         };
         let update = rullst::db::sqlx::query(session_update_sql)
             .bind("graded")

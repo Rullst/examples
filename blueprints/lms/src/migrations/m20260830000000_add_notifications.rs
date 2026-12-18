@@ -1,14 +1,12 @@
+use rullst::db::{Orm, sqlx};
 use rullst::db::async_trait;
 use rullst::db::schema::{Migration, Schema};
-use rullst::db::{Orm, sqlx};
 
 pub struct MigrationImpl;
 
 #[async_trait]
 impl Migration for MigrationImpl {
-    fn name(&self) -> &'static str {
-        "m20260830000000_add_notifications"
-    }
+    fn name(&self) -> &'static str { "m20260830000000_add_notifications" }
 
     async fn up(&self) -> Result<(), rullst_orm::error::RullstError> {
         Schema::create("notification_preferences", |table| {
@@ -19,8 +17,7 @@ impl Migration for MigrationImpl {
             table.boolean("enabled").not_null();
             table.string("locale").not_null();
             table.timestamps();
-        })
-        .await?;
+        }).await?;
         Schema::create("notifications", |table| {
             table.id();
             table.integer("school_id").not_null();
@@ -34,8 +31,7 @@ impl Migration for MigrationImpl {
             table.string("source_event_key").not_null();
             table.string("read_at").not_null();
             table.timestamps();
-        })
-        .await?;
+        }).await?;
         let pool = Orm::pool()?;
         for statement in [
             "CREATE UNIQUE INDEX notification_preferences_school_user_channel_unique ON notification_preferences(school_id, user_id, channel)",
@@ -43,9 +39,7 @@ impl Migration for MigrationImpl {
             "CREATE INDEX notifications_school_user_status_idx ON notifications(school_id, user_id, status, created_at)",
             "CREATE INDEX notifications_source_idx ON notifications(source_event_key)",
         ] {
-            sqlx::query(sqlx::AssertSqlSafe(statement))
-                .execute(pool)
-                .await?;
+            sqlx::query(sqlx::AssertSqlSafe(statement)).execute(pool).await?;
         }
         Ok(())
     }

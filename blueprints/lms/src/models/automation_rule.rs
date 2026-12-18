@@ -17,29 +17,13 @@ pub struct AutomationRule {
 }
 
 impl NexusModel for AutomationRule {
-    fn nexus_table() -> &'static str {
-        "automation_rules"
-    }
-    fn nexus_label() -> &'static str {
-        "Automation Rules"
-    }
-    fn nexus_icon() -> &'static str {
-        "⚙️"
-    }
+    fn nexus_table() -> &'static str { "automation_rules" }
+    fn nexus_label() -> &'static str { "Automation Rules" }
+    fn nexus_icon() -> &'static str { "⚙️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "school_id",
-                "School",
-                FieldKind::ForeignKey {
-                    table: "schools",
-                    label_col: "name",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
             FieldMeta::new("name", "Name", FieldKind::Text),
             FieldMeta::new("trigger_kind", "Trigger", FieldKind::Text),
             FieldMeta::new("action_kind", "Action", FieldKind::Text),

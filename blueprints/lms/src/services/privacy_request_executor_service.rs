@@ -21,7 +21,10 @@ impl PrivacyAdapterFailure {
 /// lowercase SHA-256 digest of their canonical, durable result evidence.
 #[async_trait]
 pub trait PrivacyFulfillmentAdapter: Send + Sync + 'static {
-    async fn fulfill(&self, claim: &PrivacyRequestClaim) -> Result<String, PrivacyAdapterFailure>;
+    async fn fulfill(
+        &self,
+        claim: &PrivacyRequestClaim,
+    ) -> Result<String, PrivacyAdapterFailure>;
 }
 
 #[derive(Debug, Clone)]
@@ -52,7 +55,10 @@ impl DeterministicPrivacyMockAdapter {
 
 #[async_trait]
 impl PrivacyFulfillmentAdapter for DeterministicPrivacyMockAdapter {
-    async fn fulfill(&self, _claim: &PrivacyRequestClaim) -> Result<String, PrivacyAdapterFailure> {
+    async fn fulfill(
+        &self,
+        _claim: &PrivacyRequestClaim,
+    ) -> Result<String, PrivacyAdapterFailure> {
         match &self.outcome {
             MockOutcome::Complete(digest) => Ok(digest.clone()),
             MockOutcome::Fail(code) => Err(PrivacyAdapterFailure::new(code.clone())),
@@ -91,9 +97,7 @@ impl PrivacyExecutorConfig {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PrivacyExecutorOutcome {
     Idle,
-    Completed {
-        request_key: String,
-    },
+    Completed { request_key: String },
     Failed {
         request_key: String,
         error_code: String,
@@ -144,7 +148,8 @@ pub struct PrivacyExecutorMetrics {
 
 pub struct PrivacyExecutorHandle {
     shutdown: tokio::sync::watch::Sender<bool>,
-    task: Option<tokio::task::JoinHandle<Result<PrivacyExecutorMetrics, PrivacyExecutorError>>>,
+    task:
+        Option<tokio::task::JoinHandle<Result<PrivacyExecutorMetrics, PrivacyExecutorError>>>,
 }
 
 impl PrivacyExecutorHandle {
@@ -283,8 +288,13 @@ async fn run_once_internal<A: PrivacyFulfillmentAdapter>(
     if !valid_key(claim_key, 128) || observed_at_epoch <= 0 {
         return Err(PrivacyExecutorError::InvalidPolicy);
     }
-    let Some(claim) =
-        claim_next_at(context, claim_key, observed_at_epoch, config.lease_seconds).await?
+    let Some(claim) = claim_next_at(
+        context,
+        claim_key,
+        observed_at_epoch,
+        config.lease_seconds,
+    )
+    .await?
     else {
         return Ok(PrivacyExecutorOutcome::Idle);
     };
@@ -347,9 +357,9 @@ async fn run_once_internal<A: PrivacyFulfillmentAdapter>(
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b':'))
+        && value.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b':')
+        })
 }
 
 fn valid_digest(value: &str) -> bool {

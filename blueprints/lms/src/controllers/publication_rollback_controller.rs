@@ -1,4 +1,6 @@
-use crate::services::publication_rollback_service::{PublicationRollbackError, rollback_course_at};
+use crate::services::publication_rollback_service::{
+    PublicationRollbackError, rollback_course_at,
+};
 use rullst::server::{Extension, IntoResponse, Json, Path, Response, StatusCode};
 use rullst_security::UserContext;
 use serde::Deserialize;
@@ -14,9 +16,7 @@ fn error_response(error: PublicationRollbackError) -> Response {
     match error {
         PublicationRollbackError::Forbidden => StatusCode::FORBIDDEN.into_response(),
         PublicationRollbackError::NotFound => StatusCode::NOT_FOUND.into_response(),
-        PublicationRollbackError::InvalidField(_) => {
-            StatusCode::UNPROCESSABLE_ENTITY.into_response()
-        }
+        PublicationRollbackError::InvalidField(_) => StatusCode::UNPROCESSABLE_ENTITY.into_response(),
         PublicationRollbackError::InvalidState
         | PublicationRollbackError::SeparationOfDuties
         | PublicationRollbackError::IdempotencyConflict => StatusCode::CONFLICT.into_response(),
@@ -45,15 +45,9 @@ pub async fn rollback(
         Err(response) => return response,
     };
     match rollback_course_at(
-        &context,
-        course_id,
-        payload.source_version_id,
-        &payload.rollback_key,
-        &payload.reason,
-        now_epoch,
-    )
-    .await
-    {
+        &context, course_id, payload.source_version_id, &payload.rollback_key,
+        &payload.reason, now_epoch,
+    ).await {
         Ok(receipt) => Json(receipt).into_response(),
         Err(error) => error_response(error),
     }

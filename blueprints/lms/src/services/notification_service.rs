@@ -2,8 +2,8 @@ use crate::services::notification_template_service::{
     NotificationTemplateError, render_notification,
 };
 use crate::services::school_service;
-use rullst::security::TenantContext;
 use rullst::{BroadcastManager, TenantRealtime};
+use rullst::security::TenantContext;
 use rullst_security::{RbacGuard, UserContext};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
@@ -52,9 +52,7 @@ impl std::fmt::Display for NotificationError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InvalidField(field) => write!(formatter, "invalid notification field: {field}"),
-            Self::ClaimNotHeld => {
-                formatter.write_str("notification source event is not held by this claim")
-            }
+            Self::ClaimNotHeld => formatter.write_str("notification source event is not held by this claim"),
             Self::Forbidden => formatter.write_str("notification access denied"),
             Self::Realtime(error) => write!(formatter, "notification realtime error: {error}"),
             Self::Template(error) => write!(formatter, "notification template error: {error}"),
@@ -67,9 +65,7 @@ impl std::fmt::Display for NotificationError {
 impl std::error::Error for NotificationError {}
 
 impl From<rullst_orm::Error> for NotificationError {
-    fn from(error: rullst_orm::Error) -> Self {
-        Self::Database(error)
-    }
+    fn from(error: rullst_orm::Error) -> Self { Self::Database(error) }
 }
 
 #[derive(Debug, Deserialize)]
@@ -95,22 +91,16 @@ fn realtime_manager() -> Arc<BroadcastManager> {
 fn tenant_realtime(tenant_key: &str) -> Result<TenantRealtime, NotificationError> {
     let tenant_context = TenantContext::try_new(tenant_key)
         .map_err(|error| NotificationError::Realtime(error.to_string()))?;
-    Ok(TenantRealtime::from_context(
-        realtime_manager(),
-        &tenant_context,
-    ))
+    Ok(TenantRealtime::from_context(realtime_manager(), &tenant_context))
 }
 
 pub async fn subscribe_in_app(
     context: &UserContext,
     subject_user_id: i32,
 ) -> Result<tokio::sync::broadcast::Receiver<rullst::RealtimeMessage>, NotificationError> {
-    if subject_user_id <= 0 {
-        return Err(NotificationError::InvalidField("subscription"));
-    }
+    if subject_user_id <= 0 { return Err(NotificationError::InvalidField("subscription")); }
     authorize_subject(context, subject_user_id)?;
-    school_service::context_school_id(context)
-        .await
+    school_service::context_school_id(context).await
         .map_err(|error| match error {
             school_service::SchoolError::Database(error) => NotificationError::Database(error),
             _ => NotificationError::Forbidden,
@@ -132,31 +122,24 @@ pub async fn list_notifications(
         return Err(NotificationError::InvalidField("notification query"));
     }
     authorize_subject(context, subject_user_id)?;
-    let school_id =
-        school_service::context_school_id(context)
-            .await
-            .map_err(|error| match error {
-                school_service::SchoolError::Database(error) => NotificationError::Database(error),
-                _ => NotificationError::Forbidden,
-            })?;
+    let school_id = school_service::context_school_id(context).await
+        .map_err(|error| match error {
+            school_service::SchoolError::Database(error) => NotificationError::Database(error),
+            _ => NotificationError::Forbidden,
+        })?;
     let status = status.unwrap_or("");
     if !matches!(status, "" | "unread" | "read" | "suppressed") {
         return Err(NotificationError::InvalidField("status"));
     }
     let driver = rullst::db::Orm::driver()?;
     let sql = match driver {
-        "postgres" => {
-            "SELECT id, channel, locale, localization_key, payload_json, status, created_at FROM notifications WHERE school_id = $1 AND user_id = $2 AND ($3 = '' OR status = $3) AND ($4 = 0 OR id < $4) ORDER BY id DESC LIMIT $5"
-        }
-        _ => {
-            "SELECT id, channel, locale, localization_key, payload_json, status, created_at FROM notifications WHERE school_id = ? AND user_id = ? AND (? = '' OR status = ?) AND (? = 0 OR id < ?) ORDER BY id DESC LIMIT ?"
-        }
+        "postgres" => "SELECT id, channel, locale, localization_key, payload_json, status, created_at FROM notifications WHERE school_id = $1 AND user_id = $2 AND ($3 = '' OR status = $3) AND ($4 = 0 OR id < $4) ORDER BY id DESC LIMIT $5",
+        _ => "SELECT id, channel, locale, localization_key, payload_json, status, created_at FROM notifications WHERE school_id = ? AND user_id = ? AND (? = '' OR status = ?) AND (? = 0 OR id < ?) ORDER BY id DESC LIMIT ?",
     };
-    let mut query =
-        rullst::db::sqlx::query_as::<_, (i32, String, String, String, String, String, String)>(sql)
-            .bind(school_id)
-            .bind(subject_user_id)
-            .bind(status);
+    let mut query = rullst::db::sqlx::query_as::<_, (i32, String, String, String, String, String, String)>(sql)
+        .bind(school_id)
+        .bind(subject_user_id)
+        .bind(status);
     if driver != "postgres" {
         query = query.bind(status);
     }
@@ -171,20 +154,20 @@ pub async fn list_notifications(
         .map_err(|error| NotificationError::Database(error.into()))?;
     rows.into_iter()
         .map(|row| {
-            let rendered =
-                render_notification(&row.2, &row.3, &row.4).map_err(NotificationError::Template)?;
+            let rendered = render_notification(&row.2, &row.3, &row.4)
+                .map_err(NotificationError::Template)?;
             Ok(NotificationView {
-                id: row.0,
-                channel: row.1,
-                locale: row.2,
-                localization_key: row.3,
-                payload_json: row.4,
-                rendered_locale: rendered.locale,
-                title: rendered.title,
-                body: rendered.body,
-                status: row.5,
-                created_at: row.6,
-            })
+                    id: row.0,
+                    channel: row.1,
+                    locale: row.2,
+                    localization_key: row.3,
+                    payload_json: row.4,
+                    rendered_locale: rendered.locale,
+                    title: rendered.title,
+                    body: rendered.body,
+                    status: row.5,
+                    created_at: row.6,
+                })
         })
         .collect()
 }
@@ -203,13 +186,11 @@ pub async fn set_preference(
         return Err(NotificationError::InvalidField("preference"));
     }
     authorize_subject(context, subject_user_id)?;
-    let school_id =
-        school_service::context_school_id(context)
-            .await
-            .map_err(|error| match error {
-                school_service::SchoolError::Database(error) => NotificationError::Database(error),
-                _ => NotificationError::Forbidden,
-            })?;
+    let school_id = school_service::context_school_id(context).await
+        .map_err(|error| match error {
+            school_service::SchoolError::Database(error) => NotificationError::Database(error),
+            _ => NotificationError::Forbidden,
+        })?;
     let enabled_i32 = i32::from(enabled);
     let pool = rullst::db::Orm::pool()?;
     let driver = rullst::db::Orm::driver()?;
@@ -218,12 +199,8 @@ pub async fn set_preference(
         .await
         .map_err(|error| NotificationError::Database(error.into()))?;
     let existing_sql = match driver {
-        "postgres" => {
-            "SELECT enabled, locale FROM notification_preferences WHERE school_id = $1 AND user_id = $2 AND channel = $3"
-        }
-        _ => {
-            "SELECT enabled, locale FROM notification_preferences WHERE school_id = ? AND user_id = ? AND channel = ?"
-        }
+        "postgres" => "SELECT enabled, locale FROM notification_preferences WHERE school_id = $1 AND user_id = $2 AND channel = $3",
+        _ => "SELECT enabled, locale FROM notification_preferences WHERE school_id = ? AND user_id = ? AND channel = ?",
     };
     let existing = rullst::db::sqlx::query_as::<_, (i32, String)>(existing_sql)
         .bind(school_id)
@@ -232,10 +209,7 @@ pub async fn set_preference(
         .fetch_optional(&mut *transaction)
         .await
         .map_err(|error| NotificationError::Database(error.into()))?;
-    if existing
-        .as_ref()
-        .is_some_and(|value| value.0 == enabled_i32 && value.1 == locale)
-    {
+    if existing.as_ref().is_some_and(|value| value.0 == enabled_i32 && value.1 == locale) {
         return Ok(PreferenceReceipt {
             channel: channel.to_string(),
             enabled,
@@ -244,15 +218,9 @@ pub async fn set_preference(
         });
     }
     let upsert_sql = match driver {
-        "postgres" => {
-            "INSERT INTO notification_preferences (school_id, user_id, channel, enabled, locale, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (school_id, user_id, channel) DO UPDATE SET enabled = EXCLUDED.enabled, locale = EXCLUDED.locale, updated_at = CURRENT_TIMESTAMP"
-        }
-        "mysql" => {
-            "INSERT INTO notification_preferences (school_id, user_id, channel, enabled, locale, created_at, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), locale = VALUES(locale), updated_at = CURRENT_TIMESTAMP"
-        }
-        _ => {
-            "INSERT INTO notification_preferences (school_id, user_id, channel, enabled, locale, created_at, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (school_id, user_id, channel) DO UPDATE SET enabled = excluded.enabled, locale = excluded.locale, updated_at = CURRENT_TIMESTAMP"
-        }
+        "postgres" => "INSERT INTO notification_preferences (school_id, user_id, channel, enabled, locale, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (school_id, user_id, channel) DO UPDATE SET enabled = EXCLUDED.enabled, locale = EXCLUDED.locale, updated_at = CURRENT_TIMESTAMP",
+        "mysql" => "INSERT INTO notification_preferences (school_id, user_id, channel, enabled, locale, created_at, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), locale = VALUES(locale), updated_at = CURRENT_TIMESTAMP",
+        _ => "INSERT INTO notification_preferences (school_id, user_id, channel, enabled, locale, created_at, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (school_id, user_id, channel) DO UPDATE SET enabled = excluded.enabled, locale = excluded.locale, updated_at = CURRENT_TIMESTAMP",
     };
     rullst::db::sqlx::query(upsert_sql)
         .bind(school_id)
@@ -289,12 +257,8 @@ pub async fn deliver_claimed_achievement(
         .await
         .map_err(|error| NotificationError::Database(error.into()))?;
     let event_sql = match driver {
-        "postgres" => {
-            "SELECT ao.school_id, ao.subject_user_id, ao.payload_json, s.tenant_key FROM academy_outbox ao INNER JOIN schools s ON s.id = ao.school_id AND s.status = 'active' WHERE ao.event_key = $1 AND ao.event_kind = $2 AND ao.status = $3 AND ao.claim_key = $4"
-        }
-        _ => {
-            "SELECT ao.school_id, ao.subject_user_id, ao.payload_json, s.tenant_key FROM academy_outbox ao INNER JOIN schools s ON s.id = ao.school_id AND s.status = 'active' WHERE ao.event_key = ? AND ao.event_kind = ? AND ao.status = ? AND ao.claim_key = ?"
-        }
+        "postgres" => "SELECT ao.school_id, ao.subject_user_id, ao.payload_json, s.tenant_key FROM academy_outbox ao INNER JOIN schools s ON s.id = ao.school_id AND s.status = 'active' WHERE ao.event_key = $1 AND ao.event_kind = $2 AND ao.status = $3 AND ao.claim_key = $4",
+        _ => "SELECT ao.school_id, ao.subject_user_id, ao.payload_json, s.tenant_key FROM academy_outbox ao INNER JOIN schools s ON s.id = ao.school_id AND s.status = 'active' WHERE ao.event_key = ? AND ao.event_kind = ? AND ao.status = ? AND ao.claim_key = ?",
     };
     let event = rullst::db::sqlx::query_as::<_, (i32, i32, String, String)>(event_sql)
         .bind(event_key)
@@ -319,12 +283,8 @@ pub async fn deliver_claimed_achievement(
     }
     let realtime = tenant_realtime(&event.3)?;
     let preference_sql = match driver {
-        "postgres" => {
-            "SELECT enabled, locale FROM notification_preferences WHERE school_id = $1 AND user_id = $2 AND channel = $3"
-        }
-        _ => {
-            "SELECT enabled, locale FROM notification_preferences WHERE school_id = ? AND user_id = ? AND channel = ?"
-        }
+        "postgres" => "SELECT enabled, locale FROM notification_preferences WHERE school_id = $1 AND user_id = $2 AND channel = $3",
+        _ => "SELECT enabled, locale FROM notification_preferences WHERE school_id = ? AND user_id = ? AND channel = ?",
     };
     let preference = rullst::db::sqlx::query_as::<_, (i32, String)>(preference_sql)
         .bind(event.0)
@@ -337,14 +297,16 @@ pub async fn deliver_claimed_achievement(
     if !matches!(enabled, 0 | 1) || !valid_locale(&locale) {
         return Err(NotificationError::InvalidField("preference"));
     }
-    let realtime_preference = rullst::db::sqlx::query_as::<_, (i32, String)>(preference_sql)
-        .bind(event.0)
-        .bind(payload.subject_user_id)
-        .bind("realtime")
-        .fetch_optional(&mut *transaction)
-        .await
-        .map_err(|error| NotificationError::Database(error.into()))?;
-    let (realtime_enabled, realtime_locale) = realtime_preference.unwrap_or((1, locale.clone()));
+    let realtime_preference =
+        rullst::db::sqlx::query_as::<_, (i32, String)>(preference_sql)
+            .bind(event.0)
+            .bind(payload.subject_user_id)
+            .bind("realtime")
+            .fetch_optional(&mut *transaction)
+            .await
+            .map_err(|error| NotificationError::Database(error.into()))?;
+    let (realtime_enabled, realtime_locale) =
+        realtime_preference.unwrap_or((1, locale.clone()));
     if !matches!(realtime_enabled, 0 | 1) || !valid_locale(&realtime_locale) {
         return Err(NotificationError::InvalidField("realtime preference"));
     }
@@ -360,8 +322,7 @@ pub async fn deliver_claimed_achievement(
         &realtime_locale,
         "academy.achievement.awarded",
         &notification_payload,
-    )
-    .map_err(NotificationError::Template)?;
+    ).map_err(NotificationError::Template)?;
     let realtime_payload = serde_json::json!({
         "schema_version": 1,
         "notification_key": notification_key,
@@ -371,18 +332,11 @@ pub async fn deliver_claimed_achievement(
         "localization_key": "academy.achievement.awarded",
         "payload": notification_body,
         "rendered": realtime_rendered,
-    })
-    .to_string();
+    }).to_string();
     let insert_sql = match driver {
-        "postgres" => {
-            "INSERT INTO notifications (school_id, notification_key, user_id, channel, locale, localization_key, payload_json, status, source_event_key, read_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
-        "mysql" => {
-            "INSERT IGNORE INTO notifications (school_id, notification_key, user_id, channel, locale, localization_key, payload_json, status, source_event_key, read_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO notifications (school_id, notification_key, user_id, channel, locale, localization_key, payload_json, status, source_event_key, read_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
+        "postgres" => "INSERT INTO notifications (school_id, notification_key, user_id, channel, locale, localization_key, payload_json, status, source_event_key, read_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+        "mysql" => "INSERT IGNORE INTO notifications (school_id, notification_key, user_id, channel, locale, localization_key, payload_json, status, source_event_key, read_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO notifications (school_id, notification_key, user_id, channel, locale, localization_key, payload_json, status, source_event_key, read_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
     };
     let applied = rullst::db::sqlx::query(insert_sql)
         .bind(event.0)
@@ -398,12 +352,8 @@ pub async fn deliver_claimed_achievement(
         .execute(&mut *transaction)
         .await
         .map_err(|error| NotificationError::Database(error.into()))?
-        .rows_affected()
-        == 1;
-    transaction
-        .commit()
-        .await
-        .map_err(|error| NotificationError::Database(error.into()))?;
+        .rows_affected() == 1;
+    transaction.commit().await.map_err(|error| NotificationError::Database(error.into()))?;
     if applied && status == "unread" && realtime_enabled == 1 {
         let _ = realtime.publish(
             &format!("notifications/user/{}", payload.subject_user_id),
@@ -427,21 +377,15 @@ pub async fn mark_read(
         return Err(NotificationError::InvalidField("read request"));
     }
     authorize_subject(context, subject_user_id)?;
-    let school_id =
-        school_service::context_school_id(context)
-            .await
-            .map_err(|error| match error {
-                school_service::SchoolError::Database(error) => NotificationError::Database(error),
-                _ => NotificationError::Forbidden,
-            })?;
+    let school_id = school_service::context_school_id(context).await
+        .map_err(|error| match error {
+            school_service::SchoolError::Database(error) => NotificationError::Database(error),
+            _ => NotificationError::Forbidden,
+        })?;
     let driver = rullst::db::Orm::driver()?;
     let sql = match driver {
-        "postgres" => {
-            "UPDATE notifications SET status = $1, read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND school_id = $3 AND user_id = $4 AND status = $5"
-        }
-        _ => {
-            "UPDATE notifications SET status = ?, read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND school_id = ? AND user_id = ? AND status = ?"
-        }
+        "postgres" => "UPDATE notifications SET status = $1, read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND school_id = $3 AND user_id = $4 AND status = $5",
+        _ => "UPDATE notifications SET status = ?, read_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND school_id = ? AND user_id = ? AND status = ?",
     };
     rullst::db::sqlx::query(sql)
         .bind("read")
@@ -458,9 +402,9 @@ pub async fn mark_read(
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
+        && value.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
+        })
 }
 
 fn valid_locale(value: &str) -> bool {

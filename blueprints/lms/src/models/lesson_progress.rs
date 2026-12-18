@@ -28,38 +28,14 @@ impl LessonProgress {
 }
 
 impl NexusModel for LessonProgress {
-    fn nexus_table() -> &'static str {
-        "lesson_progress"
-    }
-    fn nexus_label() -> &'static str {
-        "Lesson Progress"
-    }
-    fn nexus_icon() -> &'static str {
-        "📈"
-    }
+    fn nexus_table() -> &'static str { "lesson_progress" }
+    fn nexus_label() -> &'static str { "Lesson Progress" }
+    fn nexus_icon() -> &'static str { "📈" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "user_id",
-                "Learner",
-                FieldKind::ForeignKey {
-                    table: "users",
-                    label_col: "email",
-                },
-            )
-            .readonly(),
-            FieldMeta::new(
-                "lesson_id",
-                "Lesson",
-                FieldKind::ForeignKey {
-                    table: "lessons",
-                    label_col: "title",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("lesson_id", "Lesson", FieldKind::ForeignKey { table: "lessons", label_col: "title" }).readonly(),
             FieldMeta::new("progress_percent", "Progress %", FieldKind::Number),
             FieldMeta::new("completed", "Completed", FieldKind::Number),
             FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),

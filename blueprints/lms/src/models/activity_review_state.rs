@@ -25,56 +25,16 @@ pub struct ActivityReviewState {
 }
 
 impl NexusModel for ActivityReviewState {
-    fn nexus_table() -> &'static str {
-        "activity_review_states"
-    }
-    fn nexus_label() -> &'static str {
-        "Activity Review States"
-    }
-    fn nexus_icon() -> &'static str {
-        "🗓️"
-    }
+    fn nexus_table() -> &'static str { "activity_review_states" }
+    fn nexus_label() -> &'static str { "Activity Review States" }
+    fn nexus_icon() -> &'static str { "🗓️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "school_id",
-                "School",
-                FieldKind::ForeignKey {
-                    table: "schools",
-                    label_col: "name",
-                },
-            )
-            .readonly(),
-            FieldMeta::new(
-                "subject_user_id",
-                "Learner",
-                FieldKind::ForeignKey {
-                    table: "users",
-                    label_col: "email",
-                },
-            )
-            .readonly(),
-            FieldMeta::new(
-                "course_id",
-                "Course",
-                FieldKind::ForeignKey {
-                    table: "courses",
-                    label_col: "title",
-                },
-            )
-            .readonly(),
-            FieldMeta::new(
-                "activity_id",
-                "Activity",
-                FieldKind::ForeignKey {
-                    table: "activities",
-                    label_col: "title",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("activity_id", "Activity", FieldKind::ForeignKey { table: "activities", label_col: "title" }).readonly(),
             FieldMeta::new("algorithm_version", "Algorithm", FieldKind::Text).readonly(),
             FieldMeta::new("repetitions", "Repetitions", FieldKind::Number).readonly(),
             FieldMeta::new("lapses", "Lapses", FieldKind::Number).readonly(),

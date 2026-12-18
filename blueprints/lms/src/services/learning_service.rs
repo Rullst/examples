@@ -27,12 +27,8 @@ impl std::fmt::Display for LearningError {
             Self::NotReleased => formatter.write_str("lesson is not released"),
             Self::Expired => formatter.write_str("lesson access has expired"),
             Self::PrerequisiteNotMet => formatter.write_str("lesson prerequisite is not met"),
-            Self::InvalidAvailabilityPolicy => {
-                formatter.write_str("lesson availability policy is invalid")
-            }
-            Self::InvalidContentVersion => {
-                formatter.write_str("course has no unambiguous published content version")
-            }
+            Self::InvalidAvailabilityPolicy => formatter.write_str("lesson availability policy is invalid"),
+            Self::InvalidContentVersion => formatter.write_str("course has no unambiguous published content version"),
             Self::InvalidProgress => formatter.write_str("progress must be between 0 and 100"),
             Self::Clock => formatter.write_str("system clock is before the Unix epoch"),
             Self::Database(error) => write!(formatter, "learning database error: {error}"),
@@ -65,9 +61,9 @@ fn map_school_error(error: SchoolError) -> LearningError {
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
+        && value.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
+        })
 }
 
 fn unix_now() -> Result<i64, LearningError> {
@@ -86,10 +82,9 @@ pub async fn enroll(
     if user_id <= 0 || course_id <= 0 {
         return Err(LearningError::Forbidden);
     }
-    let school_id =
-        school_service::authorize_course_enrollment_at(context, user_id, course_id, unix_now()?)
-            .await
-            .map_err(map_school_error)?;
+    let school_id = school_service::authorize_course_enrollment_at(context, user_id, course_id, unix_now()?)
+        .await
+        .map_err(map_school_error)?;
     if Course::find(course_id).await?.is_none() {
         return Err(LearningError::NotFound("course"));
     }
@@ -100,15 +95,9 @@ pub async fn enroll(
         .await
         .map_err(|error| LearningError::Database(error.into()))?;
     let upsert_sql = match driver {
-        "postgres" => {
-            "INSERT INTO enrollments (user_id, course_id, status, created_at, updated_at) VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id) DO UPDATE SET status = EXCLUDED.status, updated_at = CURRENT_TIMESTAMP"
-        }
-        "mysql" => {
-            "INSERT INTO enrollments (user_id, course_id, status, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE status = VALUES(status), updated_at = CURRENT_TIMESTAMP"
-        }
-        _ => {
-            "INSERT INTO enrollments (user_id, course_id, status, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id) DO UPDATE SET status = excluded.status, updated_at = CURRENT_TIMESTAMP"
-        }
+        "postgres" => "INSERT INTO enrollments (user_id, course_id, status, created_at, updated_at) VALUES ($1, $2, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id) DO UPDATE SET status = EXCLUDED.status, updated_at = CURRENT_TIMESTAMP",
+        "mysql" => "INSERT INTO enrollments (user_id, course_id, status, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE status = VALUES(status), updated_at = CURRENT_TIMESTAMP",
+        _ => "INSERT INTO enrollments (user_id, course_id, status, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id) DO UPDATE SET status = excluded.status, updated_at = CURRENT_TIMESTAMP",
     };
     rullst::db::sqlx::query(upsert_sql)
         .bind(user_id)
@@ -118,28 +107,21 @@ pub async fn enroll(
         .await
         .map_err(|error| LearningError::Database(error.into()))?;
     let enrollment_sql = match driver {
-        "postgres" => {
-            "SELECT id, user_id, course_id, status, created_at, updated_at FROM enrollments WHERE user_id = $1 AND course_id = $2 AND status = $3"
-        }
-        _ => {
-            "SELECT id, user_id, course_id, status, created_at, updated_at FROM enrollments WHERE user_id = ? AND course_id = ? AND status = ?"
-        }
+        "postgres" => "SELECT id, user_id, course_id, status, created_at, updated_at FROM enrollments WHERE user_id = $1 AND course_id = $2 AND status = $3",
+        _ => "SELECT id, user_id, course_id, status, created_at, updated_at FROM enrollments WHERE user_id = ? AND course_id = ? AND status = ?",
     };
-    let row =
-        rullst::db::sqlx::query_as::<_, (i32, i32, i32, String, String, String)>(enrollment_sql)
-            .bind(user_id)
-            .bind(course_id)
-            .bind("active")
-            .fetch_one(&mut *transaction)
-            .await
-            .map_err(|error| LearningError::Database(error.into()))?;
+    let row = rullst::db::sqlx::query_as::<_, (i32, i32, i32, String, String, String)>(
+        enrollment_sql,
+    )
+    .bind(user_id)
+    .bind(course_id)
+    .bind("active")
+    .fetch_one(&mut *transaction)
+    .await
+    .map_err(|error| LearningError::Database(error.into()))?;
     let version_sql = match driver {
-        "postgres" => {
-            "SELECT id FROM course_versions WHERE course_id = $1 AND status = $2 ORDER BY revision DESC"
-        }
-        _ => {
-            "SELECT id FROM course_versions WHERE course_id = ? AND status = ? ORDER BY revision DESC"
-        }
+        "postgres" => "SELECT id FROM course_versions WHERE course_id = $1 AND status = $2 ORDER BY revision DESC",
+        _ => "SELECT id FROM course_versions WHERE course_id = ? AND status = ? ORDER BY revision DESC",
     };
     let mut versions = rullst::db::sqlx::query_scalar::<_, i32>(version_sql)
         .bind(course_id)
@@ -150,17 +132,13 @@ pub async fn enroll(
     if versions.len() != 1 {
         return Err(LearningError::InvalidContentVersion);
     }
-    let version_id = versions.pop().ok_or(LearningError::InvalidContentVersion)?;
+    let version_id = versions
+        .pop()
+        .ok_or(LearningError::InvalidContentVersion)?;
     let pin_sql = match driver {
-        "postgres" => {
-            "INSERT INTO enrollment_content_versions (enrollment_id, course_version_id, created_at, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
-        "mysql" => {
-            "INSERT IGNORE INTO enrollment_content_versions (enrollment_id, course_version_id, created_at, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO enrollment_content_versions (enrollment_id, course_version_id, created_at, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
+        "postgres" => "INSERT INTO enrollment_content_versions (enrollment_id, course_version_id, created_at, updated_at) VALUES ($1, $2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+        "mysql" => "INSERT IGNORE INTO enrollment_content_versions (enrollment_id, course_version_id, created_at, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO enrollment_content_versions (enrollment_id, course_version_id, created_at, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
     };
     rullst::db::sqlx::query(pin_sql)
         .bind(row.0)
@@ -179,15 +157,9 @@ pub async fn enroll(
     })
     .to_string();
     let event_sql = match driver {
-        "postgres" => {
-            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, $11, $12, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
-        "mysql" => {
-            "INSERT IGNORE INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
+        "postgres" => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, $11, $12, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+        "mysql" => "INSERT IGNORE INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
     };
     rullst::db::sqlx::query(event_sql)
         .bind(school_id)
@@ -262,12 +234,8 @@ pub async fn authorize_lesson_at(
 
     let driver = rullst::db::Orm::driver()?;
     let policy_sql = match driver {
-        "postgres" => {
-            "SELECT ruleset_version, release_at_epoch, expire_at_epoch, prerequisite_lesson_id, required_progress_percent FROM lesson_release_rules WHERE lesson_id = $1 AND status = $2 ORDER BY id ASC"
-        }
-        _ => {
-            "SELECT ruleset_version, release_at_epoch, expire_at_epoch, prerequisite_lesson_id, required_progress_percent FROM lesson_release_rules WHERE lesson_id = ? AND status = ? ORDER BY id ASC"
-        }
+        "postgres" => "SELECT ruleset_version, release_at_epoch, expire_at_epoch, prerequisite_lesson_id, required_progress_percent FROM lesson_release_rules WHERE lesson_id = $1 AND status = $2 ORDER BY id ASC",
+        _ => "SELECT ruleset_version, release_at_epoch, expire_at_epoch, prerequisite_lesson_id, required_progress_percent FROM lesson_release_rules WHERE lesson_id = ? AND status = ? ORDER BY id ASC",
     };
     let mut policies = rullst::db::sqlx::query_as::<_, (String, i64, i64, i32, i32)>(policy_sql)
         .bind(lesson_id)

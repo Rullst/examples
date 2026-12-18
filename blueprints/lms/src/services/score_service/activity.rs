@@ -1,5 +1,9 @@
-use super::{SCORE_EVENT_SCHEMA_VERSION, ScoreError, ScoreReceipt, ScoreSubmission, record_score};
-use crate::services::activity_contract::{ActivityKind, ValidatedActivityResult};
+use super::{
+    SCORE_EVENT_SCHEMA_VERSION, ScoreError, ScoreReceipt, ScoreSubmission, record_score,
+};
+use crate::services::activity_contract::{
+    ActivityKind, ValidatedActivityResult,
+};
 use rullst_security::UserContext;
 
 pub async fn record_activity_result(
@@ -16,22 +20,18 @@ pub async fn record_activity_result(
     let activity_id = validated.attempt().activity_id;
     let driver = rullst::db::Orm::driver()?;
     let policy_sql = match driver {
-        "postgres" => {
-            "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = $1"
-        }
-        _ => {
-            "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = ?"
-        }
+        "postgres" => "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = $1",
+        _ => "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = ?",
     };
-    let policy =
-        rullst::db::sqlx::query_as::<_, (i32, String, i32, String, String, String, String)>(
-            policy_sql,
-        )
-        .bind(activity_id)
-        .fetch_optional(rullst::db::Orm::pool()?)
-        .await
-        .map_err(|error| ScoreError::Database(error.into()))?
-        .ok_or(ScoreError::Forbidden)?;
+    let policy = rullst::db::sqlx::query_as::<
+        _,
+        (i32, String, i32, String, String, String, String),
+    >(policy_sql)
+    .bind(activity_id)
+    .fetch_optional(rullst::db::Orm::pool()?)
+    .await
+    .map_err(|error| ScoreError::Database(error.into()))?
+    .ok_or(ScoreError::Forbidden)?;
 
     let (actor_user_id, attempt, result) = validated.into_parts();
     let (expected_kind, origin) = match policy.1.as_str() {

@@ -16,29 +16,13 @@ pub struct RubricCriterion {
 }
 
 impl NexusModel for RubricCriterion {
-    fn nexus_table() -> &'static str {
-        "rubric_criteria"
-    }
-    fn nexus_label() -> &'static str {
-        "Rubric Criteria"
-    }
-    fn nexus_icon() -> &'static str {
-        "📏"
-    }
+    fn nexus_table() -> &'static str { "rubric_criteria" }
+    fn nexus_label() -> &'static str { "Rubric Criteria" }
+    fn nexus_icon() -> &'static str { "📏" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "assignment_id",
-                "Assignment",
-                FieldKind::ForeignKey {
-                    table: "assignments",
-                    label_col: "title",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("assignment_id", "Assignment", FieldKind::ForeignKey { table: "assignments", label_col: "title" }).readonly(),
             FieldMeta::new("criterion_key", "Criterion Key", FieldKind::Text).readonly(),
             FieldMeta::new("label", "Label", FieldKind::Text).readonly(),
             FieldMeta::new("max_points", "Max Points", FieldKind::Number).readonly(),

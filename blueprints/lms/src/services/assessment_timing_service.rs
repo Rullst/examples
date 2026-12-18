@@ -70,23 +70,19 @@ impl std::fmt::Display for QuizStartError {
 impl std::error::Error for QuizStartError {}
 
 impl From<LearningError> for QuizStartError {
-    fn from(error: LearningError) -> Self {
-        Self::Access(error)
-    }
+    fn from(error: LearningError) -> Self { Self::Access(error) }
 }
 
 impl From<rullst_orm::Error> for QuizStartError {
-    fn from(error: rullst_orm::Error) -> Self {
-        Self::Database(error)
-    }
+    fn from(error: rullst_orm::Error) -> Self { Self::Database(error) }
 }
 
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
+        && value.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
+        })
 }
 
 fn shuffled_ids(seed: &str, ruleset_version: &str, namespace: &str, ids: &[i32]) -> Vec<i32> {
@@ -222,12 +218,8 @@ pub async fn start_quiz_at(
     let pool = rullst::db::Orm::pool()?;
     let driver = rullst::db::Orm::driver()?;
     let quiz_sql = match driver {
-        "postgres" => {
-            "SELECT lesson_id, time_limit_seconds, max_attempts, ruleset_version, status FROM quizzes WHERE id = $1"
-        }
-        _ => {
-            "SELECT lesson_id, time_limit_seconds, max_attempts, ruleset_version, status FROM quizzes WHERE id = ?"
-        }
+        "postgres" => "SELECT lesson_id, time_limit_seconds, max_attempts, ruleset_version, status FROM quizzes WHERE id = $1",
+        _ => "SELECT lesson_id, time_limit_seconds, max_attempts, ruleset_version, status FROM quizzes WHERE id = ?",
     };
     let quiz = rullst::db::sqlx::query_as::<_, (i32, i32, i32, String, String)>(quiz_sql)
         .bind(request.quiz_id)
@@ -236,12 +228,8 @@ pub async fn start_quiz_at(
         .map_err(|error| QuizStartError::Database(error.into()))?
         .ok_or(QuizStartError::NotFound)?;
     authorize_lesson(request.subject_user_id, context, quiz.0).await?;
-    if quiz.4 != "published" {
-        return Err(QuizStartError::NotPublished);
-    }
-    if !(1..=86_400).contains(&quiz.1) {
-        return Err(QuizStartError::UntimedQuiz);
-    }
+    if quiz.4 != "published" { return Err(QuizStartError::NotPublished); }
+    if !(1..=86_400).contains(&quiz.1) { return Err(QuizStartError::UntimedQuiz); }
     if !(1..=100).contains(&quiz.2) || quiz.3 != request.ruleset_version {
         return Err(QuizStartError::InvalidField("quiz rules"));
     }
@@ -253,19 +241,14 @@ pub async fn start_quiz_at(
         .await
         .map_err(|error| QuizStartError::Database(error.into()))?;
     let replay_sql = match driver {
-        "postgres" => {
-            "SELECT quiz_id, subject_user_id, ruleset_version, started_at_epoch, expires_at_epoch, presentation_json FROM quiz_attempt_sessions WHERE attempt_key = $1"
-        }
-        _ => {
-            "SELECT quiz_id, subject_user_id, ruleset_version, started_at_epoch, expires_at_epoch, presentation_json FROM quiz_attempt_sessions WHERE attempt_key = ?"
-        }
+        "postgres" => "SELECT quiz_id, subject_user_id, ruleset_version, started_at_epoch, expires_at_epoch, presentation_json FROM quiz_attempt_sessions WHERE attempt_key = $1",
+        _ => "SELECT quiz_id, subject_user_id, ruleset_version, started_at_epoch, expires_at_epoch, presentation_json FROM quiz_attempt_sessions WHERE attempt_key = ?",
     };
-    if let Some(existing) =
-        rullst::db::sqlx::query_as::<_, (i32, i32, String, i64, i64, String)>(replay_sql)
-            .bind(&request.attempt_key)
-            .fetch_optional(&mut *transaction)
-            .await
-            .map_err(|error| QuizStartError::Database(error.into()))?
+    if let Some(existing) = rullst::db::sqlx::query_as::<_, (i32, i32, String, i64, i64, String)>(replay_sql)
+        .bind(&request.attempt_key)
+        .fetch_optional(&mut *transaction)
+        .await
+        .map_err(|error| QuizStartError::Database(error.into()))?
     {
         if existing.0 != request.quiz_id
             || existing.1 != request.subject_user_id
@@ -273,10 +256,7 @@ pub async fn start_quiz_at(
         {
             return Err(QuizStartError::InvalidField("attempt idempotency binding"));
         }
-        transaction
-            .commit()
-            .await
-            .map_err(|error| QuizStartError::Database(error.into()))?;
+        transaction.commit().await.map_err(|error| QuizStartError::Database(error.into()))?;
         return Ok(QuizStartReceipt {
             applied: false,
             started_at_epoch: existing.3,
@@ -285,12 +265,8 @@ pub async fn start_quiz_at(
         });
     }
     let count_sql = match driver {
-        "postgres" => {
-            "SELECT COUNT(*) FROM quiz_attempt_sessions WHERE subject_user_id = $1 AND quiz_id = $2 AND ruleset_version = $3"
-        }
-        _ => {
-            "SELECT COUNT(*) FROM quiz_attempt_sessions WHERE subject_user_id = ? AND quiz_id = ? AND ruleset_version = ?"
-        }
+        "postgres" => "SELECT COUNT(*) FROM quiz_attempt_sessions WHERE subject_user_id = $1 AND quiz_id = $2 AND ruleset_version = $3",
+        _ => "SELECT COUNT(*) FROM quiz_attempt_sessions WHERE subject_user_id = ? AND quiz_id = ? AND ruleset_version = ?",
     };
     let attempts = rullst::db::sqlx::query_scalar::<_, i64>(count_sql)
         .bind(request.subject_user_id)
@@ -299,16 +275,10 @@ pub async fn start_quiz_at(
         .fetch_one(&mut *transaction)
         .await
         .map_err(|error| QuizStartError::Database(error.into()))?;
-    if attempts >= i64::from(quiz.2) {
-        return Err(QuizStartError::AttemptLimit);
-    }
+    if attempts >= i64::from(quiz.2) { return Err(QuizStartError::AttemptLimit); }
     let question_sql = match driver {
-        "postgres" => {
-            "SELECT id FROM quiz_questions WHERE quiz_id = $1 AND enabled = $2 ORDER BY position ASC, id ASC"
-        }
-        _ => {
-            "SELECT id FROM quiz_questions WHERE quiz_id = ? AND enabled = ? ORDER BY position ASC, id ASC"
-        }
+        "postgres" => "SELECT id FROM quiz_questions WHERE quiz_id = $1 AND enabled = $2 ORDER BY position ASC, id ASC",
+        _ => "SELECT id FROM quiz_questions WHERE quiz_id = ? AND enabled = ? ORDER BY position ASC, id ASC",
     };
     let question_ids = rullst::db::sqlx::query_scalar::<_, i32>(question_sql)
         .bind(request.quiz_id)
@@ -317,12 +287,8 @@ pub async fn start_quiz_at(
         .await
         .map_err(|error| QuizStartError::Database(error.into()))?;
     let option_sql = match driver {
-        "postgres" => {
-            "SELECT quiz_options.question_id, quiz_options.id FROM quiz_options INNER JOIN quiz_questions ON quiz_questions.id = quiz_options.question_id WHERE quiz_questions.quiz_id = $1 AND quiz_questions.enabled = $2 ORDER BY quiz_options.position ASC, quiz_options.id ASC"
-        }
-        _ => {
-            "SELECT quiz_options.question_id, quiz_options.id FROM quiz_options INNER JOIN quiz_questions ON quiz_questions.id = quiz_options.question_id WHERE quiz_questions.quiz_id = ? AND quiz_questions.enabled = ? ORDER BY quiz_options.position ASC, quiz_options.id ASC"
-        }
+        "postgres" => "SELECT quiz_options.question_id, quiz_options.id FROM quiz_options INNER JOIN quiz_questions ON quiz_questions.id = quiz_options.question_id WHERE quiz_questions.quiz_id = $1 AND quiz_questions.enabled = $2 ORDER BY quiz_options.position ASC, quiz_options.id ASC",
+        _ => "SELECT quiz_options.question_id, quiz_options.id FROM quiz_options INNER JOIN quiz_questions ON quiz_questions.id = quiz_options.question_id WHERE quiz_questions.quiz_id = ? AND quiz_questions.enabled = ? ORDER BY quiz_options.position ASC, quiz_options.id ASC",
     };
     let options = rullst::db::sqlx::query_as::<_, (i32, i32)>(option_sql)
         .bind(request.quiz_id)
@@ -334,12 +300,8 @@ pub async fn start_quiz_at(
     let (presentation, presentation_json) =
         build_presentation(&seed, &request.ruleset_version, &question_ids, &options)?;
     let insert_sql = match driver {
-        "postgres" => {
-            "INSERT INTO quiz_attempt_sessions (attempt_key, quiz_id, actor_user_id, subject_user_id, ruleset_version, status, started_at_epoch, expires_at_epoch, presentation_json, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO quiz_attempt_sessions (attempt_key, quiz_id, actor_user_id, subject_user_id, ruleset_version, status, started_at_epoch, expires_at_epoch, presentation_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
+        "postgres" => "INSERT INTO quiz_attempt_sessions (attempt_key, quiz_id, actor_user_id, subject_user_id, ruleset_version, status, started_at_epoch, expires_at_epoch, presentation_json, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO quiz_attempt_sessions (attempt_key, quiz_id, actor_user_id, subject_user_id, ruleset_version, status, started_at_epoch, expires_at_epoch, presentation_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     };
     rullst::db::sqlx::query(insert_sql)
         .bind(&request.attempt_key)
@@ -354,14 +316,6 @@ pub async fn start_quiz_at(
         .execute(&mut *transaction)
         .await
         .map_err(|error| QuizStartError::Database(error.into()))?;
-    transaction
-        .commit()
-        .await
-        .map_err(|error| QuizStartError::Database(error.into()))?;
-    Ok(QuizStartReceipt {
-        applied: true,
-        started_at_epoch,
-        expires_at_epoch,
-        presentation,
-    })
+    transaction.commit().await.map_err(|error| QuizStartError::Database(error.into()))?;
+    Ok(QuizStartReceipt { applied: true, started_at_epoch, expires_at_epoch, presentation })
 }

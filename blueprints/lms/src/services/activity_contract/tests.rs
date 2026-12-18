@@ -20,7 +20,7 @@ fn evaluator() -> SingleChoiceEvaluator {
         "a".repeat(64),
         r#"{"schema_version":1,"mode":"single_choice","correct_option_id":11}"#,
     )
-    .expect("trusted single-choice rules")
+        .expect("trusted single-choice rules")
 }
 
 #[test]
@@ -87,18 +87,9 @@ fn matching_result_is_order_independent_bounded_and_server_scored() {
     let policy = r#"{"schema_version":1,"mode":"matching","pairs":[{"left_id":1,"right_id":11},{"left_id":2,"right_id":12},{"left_id":3,"right_id":13}]}"#;
     let evaluator = MatchingEvaluator::new(
         vec![
-            MatchingPair {
-                left_id: 1,
-                right_id: 11,
-            },
-            MatchingPair {
-                left_id: 2,
-                right_id: 12,
-            },
-            MatchingPair {
-                left_id: 3,
-                right_id: 13,
-            },
+            MatchingPair { left_id: 1, right_id: 11 },
+            MatchingPair { left_id: 2, right_id: 12 },
+            MatchingPair { left_id: 3, right_id: 13 },
         ],
         90,
         "e".repeat(64),
@@ -106,18 +97,9 @@ fn matching_result_is_order_independent_bounded_and_server_scored() {
     )
     .expect("trusted matching policy");
     let partially_correct = vec![
-        MatchingPair {
-            left_id: 3,
-            right_id: 13,
-        },
-        MatchingPair {
-            left_id: 1,
-            right_id: 12,
-        },
-        MatchingPair {
-            left_id: 2,
-            right_id: 11,
-        },
+        MatchingPair { left_id: 3, right_id: 13 },
+        MatchingPair { left_id: 1, right_id: 12 },
+        MatchingPair { left_id: 2, right_id: 11 },
     ];
     let result = evaluate_activity(
         &owner,
@@ -130,18 +112,9 @@ fn matching_result_is_order_independent_bounded_and_server_scored() {
     assert_eq!(result.result().points, 30);
     assert_eq!(result.result().submission_key, "pairs:1-12.2-11.3-13");
     let duplicate_left = vec![
-        MatchingPair {
-            left_id: 1,
-            right_id: 11,
-        },
-        MatchingPair {
-            left_id: 1,
-            right_id: 12,
-        },
-        MatchingPair {
-            left_id: 3,
-            right_id: 13,
-        },
+        MatchingPair { left_id: 1, right_id: 11 },
+        MatchingPair { left_id: 1, right_id: 12 },
+        MatchingPair { left_id: 3, right_id: 13 },
     ];
     assert!(matches!(
         evaluate_activity(
@@ -167,10 +140,22 @@ fn typed_result_normalizes_hashes_and_scores_without_retaining_raw_input() {
         policy,
     )
     .expect("trusted typed-answer policy");
-    let correct = evaluate_activity(&owner, attempt(), "  OWNERSHIP  ", 1_100, &evaluator)
-        .expect("normalized correct typed answer");
-    let normalized_replay = evaluate_activity(&owner, attempt(), "ownership", 1_100, &evaluator)
-        .expect("canonical typed answer");
+    let correct = evaluate_activity(
+        &owner,
+        attempt(),
+        "  OWNERSHIP  ",
+        1_100,
+        &evaluator,
+    )
+    .expect("normalized correct typed answer");
+    let normalized_replay = evaluate_activity(
+        &owner,
+        attempt(),
+        "ownership",
+        1_100,
+        &evaluator,
+    )
+    .expect("canonical typed answer");
     assert_eq!(correct.result().points, 70);
     assert_eq!(
         correct.result().submission_key,
@@ -181,10 +166,7 @@ fn typed_result_normalizes_hashes_and_scores_without_retaining_raw_input() {
     let wrong = evaluate_activity(&owner, attempt(), "borrowing", 1_100, &evaluator)
         .expect("bounded incorrect typed answer");
     assert_eq!(wrong.result().points, 0);
-    assert_ne!(
-        wrong.result().submission_key,
-        correct.result().submission_key
-    );
+    assert_ne!(wrong.result().submission_key, correct.result().submission_key);
     assert!(matches!(
         evaluate_activity(&owner, attempt(), "line\nbreak", 1_100, &evaluator),
         Err(ActivityContractError::InvalidField("typed answer"))
@@ -193,8 +175,8 @@ fn typed_result_normalizes_hashes_and_scores_without_retaining_raw_input() {
 
 #[test]
 fn client_boundary_defaults_to_zero_bundle_and_bounds_opt_in_wasm() {
-    let simple =
-        ActivityClientManifest::ssr_htmx("/activities/2/play").expect("same-origin SSR activity");
+    let simple = ActivityClientManifest::ssr_htmx("/activities/2/play")
+        .expect("same-origin SSR activity");
     assert_eq!(simple.kind, ActivityClientKind::SsrHtmx);
     assert!(simple.wasm_path.is_none());
 

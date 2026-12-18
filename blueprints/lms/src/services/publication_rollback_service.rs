@@ -30,16 +30,10 @@ impl std::fmt::Display for PublicationRollbackError {
         match self {
             Self::Forbidden => formatter.write_str("course rollback access denied"),
             Self::NotFound => formatter.write_str("course rollback resource not found"),
-            Self::InvalidField(field) => {
-                write!(formatter, "invalid course rollback field: {field}")
-            }
+            Self::InvalidField(field) => write!(formatter, "invalid course rollback field: {field}"),
             Self::InvalidState => formatter.write_str("course rollback state rejected"),
-            Self::SeparationOfDuties => {
-                formatter.write_str("course author cannot approve rollback of the same snapshot")
-            }
-            Self::IdempotencyConflict => {
-                formatter.write_str("course rollback idempotency conflict")
-            }
+            Self::SeparationOfDuties => formatter.write_str("course author cannot approve rollback of the same snapshot"),
+            Self::IdempotencyConflict => formatter.write_str("course rollback idempotency conflict"),
             Self::Database(error) => write!(formatter, "course rollback database error: {error}"),
         }
     }
@@ -48,27 +42,21 @@ impl std::fmt::Display for PublicationRollbackError {
 impl std::error::Error for PublicationRollbackError {}
 
 impl From<rullst_orm::Error> for PublicationRollbackError {
-    fn from(error: rullst_orm::Error) -> Self {
-        Self::Database(error)
-    }
+    fn from(error: rullst_orm::Error) -> Self { Self::Database(error) }
 }
 
 fn actor_id(context: &UserContext) -> Result<i32, PublicationRollbackError> {
     RbacGuard::authorize(context, "admin").map_err(|_| PublicationRollbackError::Forbidden)?;
-    context
-        .user_id
-        .parse::<i32>()
-        .ok()
-        .filter(|id| *id > 0)
+    context.user_id.parse::<i32>().ok().filter(|id| *id > 0)
         .ok_or(PublicationRollbackError::Forbidden)
 }
 
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
+        && value.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
+        })
 }
 
 fn validate_reason(reason: &str) -> Result<&str, PublicationRollbackError> {
@@ -92,65 +80,40 @@ pub async fn rollback_course_at(
     if course_id <= 0 || source_version_id <= 0 || now_epoch <= 0 || !valid_key(rollback_key, 64) {
         return Err(PublicationRollbackError::InvalidField("request"));
     }
-    school_service::authorize_course(context, course_id)
-        .await
+    school_service::authorize_course(context, course_id).await
         .map_err(|error| match error {
-            school_service::SchoolError::Database(error) => {
-                PublicationRollbackError::Database(error)
-            }
+            school_service::SchoolError::Database(error) => PublicationRollbackError::Database(error),
             _ => PublicationRollbackError::Forbidden,
         })?;
     let pool = rullst::db::Orm::pool()?;
     let driver = rullst::db::Orm::driver()?;
-    let mut transaction = pool
-        .begin()
-        .await
+    let mut transaction = pool.begin().await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
 
     let current_sql = match driver {
-        "postgres" | "mysql" => {
-            "SELECT id FROM course_versions WHERE course_id = ? AND status = ? ORDER BY id ASC FOR UPDATE"
-        }
+        "postgres" | "mysql" => "SELECT id FROM course_versions WHERE course_id = ? AND status = ? ORDER BY id ASC FOR UPDATE",
         _ => "SELECT id FROM course_versions WHERE course_id = ? AND status = ? ORDER BY id ASC",
     };
     let current_sql = if driver == "postgres" {
         "SELECT id FROM course_versions WHERE course_id = $1 AND status = $2 ORDER BY id ASC FOR UPDATE"
-    } else {
-        current_sql
-    };
+    } else { current_sql };
     let current = rullst::db::sqlx::query_scalar::<_, i32>(current_sql)
-        .bind(course_id)
-        .bind("published")
-        .fetch_all(&mut *transaction)
-        .await
+        .bind(course_id).bind("published").fetch_all(&mut *transaction).await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
-    if current.len() != 1 {
-        return Err(PublicationRollbackError::InvalidState);
-    }
-    let replaced_version_id = current
-        .into_iter()
-        .next()
+    if current.len() != 1 { return Err(PublicationRollbackError::InvalidState); }
+    let replaced_version_id = current.into_iter().next()
         .ok_or(PublicationRollbackError::InvalidState)?;
 
     let existing_sql = match driver {
-        "postgres" => {
-            "SELECT id, course_id, source_version_id, replaced_version_id, result_version_id, actor_user_id, reason FROM course_publication_rollbacks WHERE rollback_key = $1"
-        }
-        _ => {
-            "SELECT id, course_id, source_version_id, replaced_version_id, result_version_id, actor_user_id, reason FROM course_publication_rollbacks WHERE rollback_key = ?"
-        }
+        "postgres" => "SELECT id, course_id, source_version_id, replaced_version_id, result_version_id, actor_user_id, reason FROM course_publication_rollbacks WHERE rollback_key = $1",
+        _ => "SELECT id, course_id, source_version_id, replaced_version_id, result_version_id, actor_user_id, reason FROM course_publication_rollbacks WHERE rollback_key = ?",
     };
-    if let Some(existing) =
-        rullst::db::sqlx::query_as::<_, (i32, i32, i32, i32, i32, i32, String)>(existing_sql)
-            .bind(rollback_key)
-            .fetch_optional(&mut *transaction)
-            .await
-            .map_err(|error| PublicationRollbackError::Database(error.into()))?
+    if let Some(existing) = rullst::db::sqlx::query_as::<_, (i32, i32, i32, i32, i32, i32, String)>(existing_sql)
+        .bind(rollback_key).fetch_optional(&mut *transaction).await
+        .map_err(|error| PublicationRollbackError::Database(error.into()))?
     {
-        if existing.1 != course_id
-            || existing.2 != source_version_id
-            || existing.5 != actor_user_id
-            || existing.6 != reason
+        if existing.1 != course_id || existing.2 != source_version_id
+            || existing.5 != actor_user_id || existing.6 != reason
         {
             return Err(PublicationRollbackError::IdempotencyConflict);
         }
@@ -159,25 +122,15 @@ pub async fn rollback_course_at(
             _ => "SELECT version_key, revision FROM course_versions WHERE id = ?",
         };
         let result = rullst::db::sqlx::query_as::<_, (String, i32)>(result_sql)
-            .bind(existing.4)
-            .fetch_optional(&mut *transaction)
-            .await
+            .bind(existing.4).fetch_optional(&mut *transaction).await
             .map_err(|error| PublicationRollbackError::Database(error.into()))?
             .ok_or(PublicationRollbackError::InvalidState)?;
-        transaction
-            .commit()
-            .await
+        transaction.commit().await
             .map_err(|error| PublicationRollbackError::Database(error.into()))?;
         return Ok(PublicationRollbackReceipt {
-            rollback_id: existing.0,
-            rollback_key: rollback_key.to_string(),
-            course_id,
-            source_version_id,
-            replaced_version_id: existing.3,
-            result_version_id: existing.4,
-            result_version_key: result.0,
-            result_revision: result.1,
-            applied: false,
+            rollback_id: existing.0, rollback_key: rollback_key.to_string(), course_id,
+            source_version_id, replaced_version_id: existing.3, result_version_id: existing.4,
+            result_version_key: result.0, result_revision: result.1, applied: false,
         });
     }
 
@@ -185,38 +138,26 @@ pub async fn rollback_course_at(
         return Err(PublicationRollbackError::InvalidState);
     }
     let source_sql = match driver {
-        "postgres" => {
-            "SELECT content_json, authored_by, status FROM course_versions WHERE id = $1 AND course_id = $2"
-        }
-        _ => {
-            "SELECT content_json, authored_by, status FROM course_versions WHERE id = ? AND course_id = ?"
-        }
+        "postgres" => "SELECT content_json, authored_by, status FROM course_versions WHERE id = $1 AND course_id = $2",
+        _ => "SELECT content_json, authored_by, status FROM course_versions WHERE id = ? AND course_id = ?",
     };
     let source = rullst::db::sqlx::query_as::<_, (String, i32, String)>(source_sql)
-        .bind(source_version_id)
-        .bind(course_id)
-        .fetch_optional(&mut *transaction)
-        .await
+        .bind(source_version_id).bind(course_id).fetch_optional(&mut *transaction).await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?
         .ok_or(PublicationRollbackError::NotFound)?;
     if !matches!(source.2.as_str(), "published" | "archived") {
         return Err(PublicationRollbackError::InvalidState);
     }
-    if source.1 == actor_user_id {
-        return Err(PublicationRollbackError::SeparationOfDuties);
-    }
+    if source.1 == actor_user_id { return Err(PublicationRollbackError::SeparationOfDuties); }
 
     let revision_sql = match driver {
         "postgres" => "SELECT COALESCE(MAX(revision), 0) FROM course_versions WHERE course_id = $1",
         _ => "SELECT COALESCE(MAX(revision), 0) FROM course_versions WHERE course_id = ?",
     };
     let prior_revision = rullst::db::sqlx::query_scalar::<_, i32>(revision_sql)
-        .bind(course_id)
-        .fetch_one(&mut *transaction)
-        .await
+        .bind(course_id).fetch_one(&mut *transaction).await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
-    let result_revision = prior_revision
-        .checked_add(1)
+    let result_revision = prior_revision.checked_add(1)
         .ok_or(PublicationRollbackError::InvalidField("revision"))?;
     let result_version_key = format!("rollback:{course_id}:{rollback_key}");
     if !valid_key(&result_version_key, 96) {
@@ -224,84 +165,45 @@ pub async fn rollback_course_at(
     }
 
     let archive_sql = match driver {
-        "postgres" => {
-            "UPDATE course_versions SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND course_id = $3 AND status = $4"
-        }
-        _ => {
-            "UPDATE course_versions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND course_id = ? AND status = ?"
-        }
+        "postgres" => "UPDATE course_versions SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND course_id = $3 AND status = $4",
+        _ => "UPDATE course_versions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND course_id = ? AND status = ?",
     };
-    let archived = rullst::db::sqlx::query(archive_sql)
-        .bind("archived")
-        .bind(replaced_version_id)
-        .bind(course_id)
-        .bind("published")
-        .execute(&mut *transaction)
-        .await
-        .map_err(|error| PublicationRollbackError::Database(error.into()))?
-        .rows_affected();
-    if archived != 1 {
-        return Err(PublicationRollbackError::InvalidState);
-    }
+    let archived = rullst::db::sqlx::query(archive_sql).bind("archived")
+        .bind(replaced_version_id).bind(course_id).bind("published")
+        .execute(&mut *transaction).await
+        .map_err(|error| PublicationRollbackError::Database(error.into()))?.rows_affected();
+    if archived != 1 { return Err(PublicationRollbackError::InvalidState); }
 
     let insert_version_sql = match driver {
-        "postgres" => {
-            "INSERT INTO course_versions (course_id, version_key, revision, status, content_json, authored_by, reviewed_by, scheduled_at_epoch, published_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO course_versions (course_id, version_key, revision, status, content_json, authored_by, reviewed_by, scheduled_at_epoch, published_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
+        "postgres" => "INSERT INTO course_versions (course_id, version_key, revision, status, content_json, authored_by, reviewed_by, scheduled_at_epoch, published_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO course_versions (course_id, version_key, revision, status, content_json, authored_by, reviewed_by, scheduled_at_epoch, published_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     };
-    rullst::db::sqlx::query(insert_version_sql)
-        .bind(course_id)
-        .bind(&result_version_key)
-        .bind(result_revision)
-        .bind("published")
-        .bind(&source.0)
-        .bind(source.1)
-        .bind(actor_user_id)
-        .bind(now_epoch)
-        .execute(&mut *transaction)
-        .await
+    rullst::db::sqlx::query(insert_version_sql).bind(course_id).bind(&result_version_key)
+        .bind(result_revision).bind("published").bind(&source.0).bind(source.1)
+        .bind(actor_user_id).bind(now_epoch).execute(&mut *transaction).await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
     let result_id_sql = match driver {
         "postgres" => "SELECT id FROM course_versions WHERE version_key = $1",
         _ => "SELECT id FROM course_versions WHERE version_key = ?",
     };
     let result_version_id = rullst::db::sqlx::query_scalar::<_, i32>(result_id_sql)
-        .bind(&result_version_key)
-        .fetch_one(&mut *transaction)
-        .await
+        .bind(&result_version_key).fetch_one(&mut *transaction).await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
 
     let audit_sql = match driver {
-        "postgres" => {
-            "INSERT INTO course_publication_rollbacks (rollback_key, course_id, source_version_id, replaced_version_id, result_version_id, actor_user_id, reason, occurred_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO course_publication_rollbacks (rollback_key, course_id, source_version_id, replaced_version_id, result_version_id, actor_user_id, reason, occurred_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
+        "postgres" => "INSERT INTO course_publication_rollbacks (rollback_key, course_id, source_version_id, replaced_version_id, result_version_id, actor_user_id, reason, occurred_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO course_publication_rollbacks (rollback_key, course_id, source_version_id, replaced_version_id, result_version_id, actor_user_id, reason, occurred_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     };
-    rullst::db::sqlx::query(audit_sql)
-        .bind(rollback_key)
-        .bind(course_id)
-        .bind(source_version_id)
-        .bind(replaced_version_id)
-        .bind(result_version_id)
-        .bind(actor_user_id)
-        .bind(reason)
-        .bind(now_epoch)
-        .execute(&mut *transaction)
-        .await
+    rullst::db::sqlx::query(audit_sql).bind(rollback_key).bind(course_id)
+        .bind(source_version_id).bind(replaced_version_id).bind(result_version_id)
+        .bind(actor_user_id).bind(reason).bind(now_epoch).execute(&mut *transaction).await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
     let audit_id_sql = match driver {
         "postgres" => "SELECT id FROM course_publication_rollbacks WHERE rollback_key = $1",
         _ => "SELECT id FROM course_publication_rollbacks WHERE rollback_key = ?",
     };
     let rollback_id = rullst::db::sqlx::query_scalar::<_, i32>(audit_id_sql)
-        .bind(rollback_key)
-        .fetch_one(&mut *transaction)
-        .await
+        .bind(rollback_key).fetch_one(&mut *transaction).await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
 
     let event_key = format!("course-rolled-back:{rollback_key}");
@@ -309,53 +211,25 @@ pub async fn rollback_course_at(
         "schema_version": 1, "actor_user_id": actor_user_id, "course_id": course_id,
         "source_version_id": source_version_id, "replaced_version_id": replaced_version_id,
         "result_version_id": result_version_id, "rollback_key": rollback_key, "reason": reason,
-    })
-    .to_string();
-    let school_id =
-        school_service::context_school_id(context)
-            .await
-            .map_err(|error| match error {
-                school_service::SchoolError::Database(error) => {
-                    PublicationRollbackError::Database(error)
-                }
-                _ => PublicationRollbackError::Forbidden,
-            })?;
+    }).to_string();
+    let school_id = school_service::context_school_id(context).await
+        .map_err(|error| match error {
+            school_service::SchoolError::Database(error) => PublicationRollbackError::Database(error),
+            _ => PublicationRollbackError::Forbidden,
+        })?;
     let event_sql = match driver {
-        "postgres" => {
-            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, 0, $4, $5, 0, $6, $7, $8, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
-        "mysql" => {
-            "INSERT IGNORE INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
+        "postgres" => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, 0, $4, $5, 0, $6, $7, $8, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+        "mysql" => "INSERT IGNORE INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
     };
-    rullst::db::sqlx::query(event_sql)
-        .bind(school_id)
-        .bind(event_key)
-        .bind("course_rolled_back")
-        .bind(payload)
-        .bind("pending")
-        .bind("")
-        .bind("")
-        .bind("")
-        .execute(&mut *transaction)
-        .await
+    rullst::db::sqlx::query(event_sql).bind(school_id).bind(event_key).bind("course_rolled_back")
+        .bind(payload).bind("pending").bind("").bind("").bind("")
+        .execute(&mut *transaction).await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
-    transaction
-        .commit()
-        .await
+    transaction.commit().await
         .map_err(|error| PublicationRollbackError::Database(error.into()))?;
     Ok(PublicationRollbackReceipt {
-        rollback_id,
-        rollback_key: rollback_key.to_string(),
-        course_id,
-        source_version_id,
-        replaced_version_id,
-        result_version_id,
-        result_version_key,
-        result_revision,
-        applied: true,
+        rollback_id, rollback_key: rollback_key.to_string(), course_id, source_version_id,
+        replaced_version_id, result_version_id, result_version_key, result_revision, applied: true,
     })
 }

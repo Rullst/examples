@@ -17,57 +17,17 @@ pub struct UserAchievement {
 }
 
 impl NexusModel for UserAchievement {
-    fn nexus_table() -> &'static str {
-        "user_achievements"
-    }
-    fn nexus_label() -> &'static str {
-        "Awarded Achievements"
-    }
-    fn nexus_icon() -> &'static str {
-        "🎖️"
-    }
+    fn nexus_table() -> &'static str { "user_achievements" }
+    fn nexus_label() -> &'static str { "Awarded Achievements" }
+    fn nexus_icon() -> &'static str { "🎖️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "school_id",
-                "School",
-                FieldKind::ForeignKey {
-                    table: "schools",
-                    label_col: "name",
-                },
-            )
-            .readonly(),
-            FieldMeta::new(
-                "user_id",
-                "Learner",
-                FieldKind::ForeignKey {
-                    table: "users",
-                    label_col: "email",
-                },
-            )
-            .readonly(),
-            FieldMeta::new(
-                "achievement_id",
-                "Achievement",
-                FieldKind::ForeignKey {
-                    table: "achievements",
-                    label_col: "name",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("achievement_id", "Achievement", FieldKind::ForeignKey { table: "achievements", label_col: "name" }).readonly(),
             FieldMeta::new("source_event_key", "Source Event", FieldKind::Text).readonly(),
-            FieldMeta::new(
-                "awarded_by_user_id",
-                "Recorded Actor",
-                FieldKind::ForeignKey {
-                    table: "users",
-                    label_col: "email",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("awarded_by_user_id", "Recorded Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
             FieldMeta::new("awarded_at", "Awarded At", FieldKind::DateTime).readonly(),
         ]
     }

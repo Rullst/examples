@@ -6,25 +6,19 @@ pub(super) async fn lock_activity_policy(
     value: &ScoreSubmission,
 ) -> Result<(), ScoreError> {
     let policy_sql = match driver {
-        "postgres" => {
-            "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = $1 FOR UPDATE"
-        }
-        "mysql" => {
-            "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = ? FOR UPDATE"
-        }
-        _ => {
-            "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = ?"
-        }
+        "postgres" => "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = $1 FOR UPDATE",
+        "mysql" => "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = ? FOR UPDATE",
+        _ => "SELECT lessons.course_id, activities.activity_kind, activities.max_score, activities.ruleset_version, activities.season_key, activities.evidence_sha256, activities.config_json FROM activities INNER JOIN lessons ON lessons.id = activities.lesson_id WHERE activities.id = ?",
     };
-    let policy =
-        rullst::db::sqlx::query_as::<_, (i32, String, i32, String, String, String, String)>(
-            policy_sql,
-        )
-        .bind(value.activity_id)
-        .fetch_optional(&mut **transaction)
-        .await
-        .map_err(|error| ScoreError::Database(error.into()))?
-        .ok_or(ScoreError::Forbidden)?;
+    let policy = rullst::db::sqlx::query_as::<
+        _,
+        (i32, String, i32, String, String, String, String),
+    >(policy_sql)
+    .bind(value.activity_id)
+    .fetch_optional(&mut **transaction)
+    .await
+    .map_err(|error| ScoreError::Database(error.into()))?
+    .ok_or(ScoreError::Forbidden)?;
     let origin = match policy.1.as_str() {
         "quiz" => "quiz",
         "exercise" => "activity",

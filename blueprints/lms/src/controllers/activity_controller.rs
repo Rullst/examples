@@ -35,7 +35,8 @@ pub(super) fn error_response(error: ActivitySubmissionError) -> Response {
         | ActivitySubmissionError::Score(
             ScoreError::InvalidField(_) | ScoreError::UnsupportedSchemaVersion(_),
         ) => StatusCode::CONFLICT.into_response(),
-        ActivitySubmissionError::InvalidInput(_) | ActivitySubmissionError::Contract(_) => {
+        ActivitySubmissionError::InvalidInput(_)
+        | ActivitySubmissionError::Contract(_) => {
             StatusCode::UNPROCESSABLE_ENTITY.into_response()
         }
         ActivitySubmissionError::Clock => StatusCode::INTERNAL_SERVER_ERROR.into_response(),

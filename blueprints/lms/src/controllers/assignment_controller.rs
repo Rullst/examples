@@ -1,8 +1,8 @@
-use crate::services::assignment_grade_correction_service::{
-    AssignmentGradeCorrectionError, AssignmentGradeCorrectionInput, correct_assignment_grade_at,
-};
 use crate::services::assignment_grading_service::{
     AssignmentGradeError, AssignmentGradeInput, RubricScoreInput, grade_assignment_at,
+};
+use crate::services::assignment_grade_correction_service::{
+    AssignmentGradeCorrectionError, AssignmentGradeCorrectionInput, correct_assignment_grade_at,
 };
 use crate::services::assignment_submission_service::{
     AssignmentSubmissionError, AssignmentSubmissionInput, submit_assignment_at,
@@ -44,10 +44,7 @@ pub async fn submit(
     Extension(context): Extension<UserContext>,
     Json(payload): Json<AssignmentSubmissionPayload>,
 ) -> Response {
-    let now_epoch = match unix_now() {
-        Ok(value) => value,
-        Err(response) => return response,
-    };
+    let now_epoch = match unix_now() { Ok(value) => value, Err(response) => return response };
     let input = AssignmentSubmissionInput {
         submission_key: payload.submission_key,
         assignment_id,
@@ -66,23 +63,16 @@ pub async fn grade(
     Extension(context): Extension<UserContext>,
     Json(payload): Json<AssignmentGradePayload>,
 ) -> Response {
-    let now_epoch = match unix_now() {
-        Ok(value) => value,
-        Err(response) => return response,
-    };
+    let now_epoch = match unix_now() { Ok(value) => value, Err(response) => return response };
     let input = AssignmentGradeInput {
         grading_key: payload.grading_key,
         submission_id,
         feedback: payload.feedback,
-        scores: payload
-            .scores
-            .into_iter()
-            .map(|score| RubricScoreInput {
-                criterion_id: score.criterion_id,
-                points_awarded: score.points_awarded,
-                feedback: score.feedback,
-            })
-            .collect(),
+        scores: payload.scores.into_iter().map(|score| RubricScoreInput {
+            criterion_id: score.criterion_id,
+            points_awarded: score.points_awarded,
+            feedback: score.feedback,
+        }).collect(),
     };
     match grade_assignment_at(&context, input, now_epoch).await {
         Ok(receipt) => Json(receipt).into_response(),
@@ -95,23 +85,16 @@ pub async fn correct_grade(
     Extension(context): Extension<UserContext>,
     Json(payload): Json<AssignmentGradeCorrectionPayload>,
 ) -> Response {
-    let now_epoch = match unix_now() {
-        Ok(value) => value,
-        Err(response) => return response,
-    };
+    let now_epoch = match unix_now() { Ok(value) => value, Err(response) => return response };
     let input = AssignmentGradeCorrectionInput {
         correction_key: payload.correction_key,
         assignment_grade_id,
         reason: payload.reason,
-        scores: payload
-            .scores
-            .into_iter()
-            .map(|score| RubricScoreInput {
-                criterion_id: score.criterion_id,
-                points_awarded: score.points_awarded,
-                feedback: score.feedback,
-            })
-            .collect(),
+        scores: payload.scores.into_iter().map(|score| RubricScoreInput {
+            criterion_id: score.criterion_id,
+            points_awarded: score.points_awarded,
+            feedback: score.feedback,
+        }).collect(),
     };
     match correct_assignment_grade_at(&context, input, now_epoch).await {
         Ok(receipt) => Json(receipt).into_response(),
@@ -125,13 +108,11 @@ fn submission_error(error: AssignmentSubmissionError) -> Response {
             StatusCode::FORBIDDEN.into_response()
         }
         AssignmentSubmissionError::NotFound => StatusCode::NOT_FOUND.into_response(),
-        AssignmentSubmissionError::NotPublished
-        | AssignmentSubmissionError::Deadline
-        | AssignmentSubmissionError::AttemptLimit
-        | AssignmentSubmissionError::IdempotencyConflict => StatusCode::CONFLICT.into_response(),
-        AssignmentSubmissionError::InvalidField(_) => {
-            StatusCode::UNPROCESSABLE_ENTITY.into_response()
+        AssignmentSubmissionError::NotPublished | AssignmentSubmissionError::Deadline
+        | AssignmentSubmissionError::AttemptLimit | AssignmentSubmissionError::IdempotencyConflict => {
+            StatusCode::CONFLICT.into_response()
         }
+        AssignmentSubmissionError::InvalidField(_) => StatusCode::UNPROCESSABLE_ENTITY.into_response(),
         AssignmentSubmissionError::Clock => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         AssignmentSubmissionError::Database(error) => {
             eprintln!("Assignment submission failed: {error}");
@@ -147,8 +128,7 @@ fn grade_error(error: AssignmentGradeError) -> Response {
         AssignmentGradeError::InvalidState | AssignmentGradeError::IdempotencyConflict => {
             StatusCode::CONFLICT.into_response()
         }
-        AssignmentGradeError::InvalidField(_)
-        | AssignmentGradeError::InvalidRubric
+        AssignmentGradeError::InvalidField(_) | AssignmentGradeError::InvalidRubric
         | AssignmentGradeError::InvalidScore => StatusCode::UNPROCESSABLE_ENTITY.into_response(),
         AssignmentGradeError::Clock => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         AssignmentGradeError::Database(error) => {
@@ -177,9 +157,7 @@ fn correction_error(error: AssignmentGradeCorrectionError) -> Response {
 }
 
 fn unix_now() -> Result<i64, Response> {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()
         .and_then(|elapsed| i64::try_from(elapsed.as_secs()).ok())
         .ok_or_else(|| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }

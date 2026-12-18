@@ -21,39 +21,15 @@ pub struct Notification {
 }
 
 impl NexusModel for Notification {
-    fn nexus_table() -> &'static str {
-        "notifications"
-    }
-    fn nexus_label() -> &'static str {
-        "Notifications"
-    }
-    fn nexus_icon() -> &'static str {
-        "🔔"
-    }
+    fn nexus_table() -> &'static str { "notifications" }
+    fn nexus_label() -> &'static str { "Notifications" }
+    fn nexus_icon() -> &'static str { "🔔" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number)
-                .hidden()
-                .readonly(),
-            FieldMeta::new(
-                "school_id",
-                "School",
-                FieldKind::ForeignKey {
-                    table: "schools",
-                    label_col: "name",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
             FieldMeta::new("notification_key", "Notification Key", FieldKind::Text).readonly(),
-            FieldMeta::new(
-                "user_id",
-                "Learner",
-                FieldKind::ForeignKey {
-                    table: "users",
-                    label_col: "email",
-                },
-            )
-            .readonly(),
+            FieldMeta::new("user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
             FieldMeta::new("channel", "Channel", FieldKind::Text).readonly(),
             FieldMeta::new("locale", "Locale", FieldKind::Text).readonly(),
             FieldMeta::new("localization_key", "Localization Key", FieldKind::Text).readonly(),

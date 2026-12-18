@@ -34,7 +34,9 @@ impl SingleChoiceEvaluator {
             || !valid_sha256(&evaluator.evidence_sha256)
             || !valid_policy_binding(&evaluator.policy_binding)
         {
-            return Err(ActivityContractError::InvalidField("single choice rules"));
+            return Err(ActivityContractError::InvalidField(
+                "single choice rules",
+            ));
         }
         Ok(evaluator)
     }
@@ -53,7 +55,9 @@ impl ActivityEvaluator for SingleChoiceEvaluator {
         submission: &Self::Submission,
     ) -> Result<AuthoritativeActivityOutcome, ActivityContractError> {
         if submission.selected_option_id <= 0 {
-            return Err(ActivityContractError::InvalidField("selected_option_id"));
+            return Err(ActivityContractError::InvalidField(
+                "selected_option_id",
+            ));
         }
         Ok(AuthoritativeActivityOutcome {
             points: if submission.selected_option_id == self.correct_option_id {

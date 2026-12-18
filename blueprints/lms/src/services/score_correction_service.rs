@@ -37,14 +37,12 @@ pub async fn correct_score(
     {
         return Err(ScoreError::InvalidField("score correction"));
     }
-    school_service::authorize_course(context, course_id)
-        .await
+    school_service::authorize_course(context, course_id).await
         .map_err(|error| match error {
             school_service::SchoolError::Database(error) => ScoreError::Database(error),
             _ => ScoreError::Forbidden,
         })?;
-    school_service::authorize_school_membership_at(context, subject_user_id, unix_now()?)
-        .await
+    school_service::authorize_school_membership_at(context, subject_user_id, unix_now()?).await
         .map_err(|error| match error {
             school_service::SchoolError::Database(error) => ScoreError::Database(error),
             _ => ScoreError::Forbidden,
@@ -57,12 +55,8 @@ pub async fn correct_score(
         .await
         .map_err(|error| ScoreError::Database(error.into()))?;
     let select_sql = match driver {
-        "postgres" => {
-            "SELECT score FROM leaderboard_entries WHERE user_id = $1 AND course_id = $2 AND season_key = $3"
-        }
-        _ => {
-            "SELECT score FROM leaderboard_entries WHERE user_id = ? AND course_id = ? AND season_key = ?"
-        }
+        "postgres" => "SELECT score FROM leaderboard_entries WHERE user_id = $1 AND course_id = $2 AND season_key = $3",
+        _ => "SELECT score FROM leaderboard_entries WHERE user_id = ? AND course_id = ? AND season_key = ?",
     };
     let previous_score = rullst::db::sqlx::query_scalar::<_, i32>(select_sql)
         .bind(subject_user_id)
@@ -74,15 +68,9 @@ pub async fn correct_score(
         .unwrap_or_default();
 
     let correction_sql = match driver {
-        "postgres" => {
-            "INSERT INTO score_corrections (correction_key, actor_user_id, subject_user_id, course_id, season_key, previous_score, corrected_score, reason, ruleset_version, occurred_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
-        "mysql" => {
-            "INSERT IGNORE INTO score_corrections (correction_key, actor_user_id, subject_user_id, course_id, season_key, previous_score, corrected_score, reason, ruleset_version, occurred_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO score_corrections (correction_key, actor_user_id, subject_user_id, course_id, season_key, previous_score, corrected_score, reason, ruleset_version, occurred_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
-        }
+        "postgres" => "INSERT INTO score_corrections (correction_key, actor_user_id, subject_user_id, course_id, season_key, previous_score, corrected_score, reason, ruleset_version, occurred_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+        "mysql" => "INSERT IGNORE INTO score_corrections (correction_key, actor_user_id, subject_user_id, course_id, season_key, previous_score, corrected_score, reason, ruleset_version, occurred_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO score_corrections (correction_key, actor_user_id, subject_user_id, course_id, season_key, previous_score, corrected_score, reason, ruleset_version, occurred_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
     };
     let insertion = rullst::db::sqlx::query(correction_sql)
         .bind(correction_key)
@@ -101,15 +89,9 @@ pub async fn correct_score(
     let applied = insertion.rows_affected() == 1;
     if applied {
         let leaderboard_sql = match driver {
-            "postgres" => {
-                "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = EXCLUDED.score, updated_at = CURRENT_TIMESTAMP"
-            }
-            "mysql" => {
-                "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE score = VALUES(score), updated_at = CURRENT_TIMESTAMP"
-            }
-            _ => {
-                "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = excluded.score, updated_at = CURRENT_TIMESTAMP"
-            }
+            "postgres" => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = EXCLUDED.score, updated_at = CURRENT_TIMESTAMP",
+            "mysql" => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE score = VALUES(score), updated_at = CURRENT_TIMESTAMP",
+            _ => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = excluded.score, updated_at = CURRENT_TIMESTAMP",
         };
         rullst::db::sqlx::query(leaderboard_sql)
             .bind(subject_user_id)

@@ -66,13 +66,11 @@ pub async fn record_progress(
         return Err(ProgressError::InvalidField("progress submission"));
     }
     authorize_lesson(subject_user_id, context, lesson_id).await?;
-    let school_id =
-        school_service::context_school_id(context)
-            .await
-            .map_err(|error| match error {
-                school_service::SchoolError::Database(error) => ProgressError::Database(error),
-                _ => ProgressError::InvalidField("school scope"),
-            })?;
+    let school_id = school_service::context_school_id(context).await
+        .map_err(|error| match error {
+            school_service::SchoolError::Database(error) => ProgressError::Database(error),
+            _ => ProgressError::InvalidField("school scope"),
+        })?;
     let actor_user_id = actor_id(context)?;
     let event_key = format!("progress:{idempotency_key}:{progress_percent}");
     let pool = rullst::db::Orm::pool()?;
@@ -93,12 +91,8 @@ pub async fn record_progress(
         .map_err(|error| ProgressError::Database(error.into()))?
         .is_some();
     let progress_query = match driver {
-        "postgres" => {
-            "SELECT id, user_id, lesson_id, progress_percent, completed, created_at, updated_at FROM lesson_progress WHERE user_id = $1 AND lesson_id = $2"
-        }
-        _ => {
-            "SELECT id, user_id, lesson_id, progress_percent, completed, created_at, updated_at FROM lesson_progress WHERE user_id = ? AND lesson_id = ?"
-        }
+        "postgres" => "SELECT id, user_id, lesson_id, progress_percent, completed, created_at, updated_at FROM lesson_progress WHERE user_id = $1 AND lesson_id = $2",
+        _ => "SELECT id, user_id, lesson_id, progress_percent, completed, created_at, updated_at FROM lesson_progress WHERE user_id = ? AND lesson_id = ?",
     };
     let current = rullst::db::sqlx::query_as::<_, LessonProgress>(progress_query)
         .bind(subject_user_id)
@@ -112,10 +106,7 @@ pub async fn record_progress(
             .await
             .map_err(|error| ProgressError::Database(error.into()))?;
         return current
-            .map(|progress| ProgressChange {
-                applied: false,
-                progress,
-            })
+            .map(|progress| ProgressChange { applied: false, progress })
             .ok_or(ProgressError::InvalidField("progress replay state"));
     }
 
@@ -127,23 +118,14 @@ pub async fn record_progress(
             .await
             .map_err(|error| ProgressError::Database(error.into()))?;
         return current
-            .map(|progress| ProgressChange {
-                applied: false,
-                progress,
-            })
+            .map(|progress| ProgressChange { applied: false, progress })
             .ok_or(ProgressError::InvalidField("progress state"));
     }
     let completed = i32::from(target_percent == 100);
     let upsert_sql = match driver {
-        "postgres" => {
-            "INSERT INTO lesson_progress (user_id, lesson_id, progress_percent, completed, created_at, updated_at) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, lesson_id) DO UPDATE SET progress_percent = GREATEST(lesson_progress.progress_percent, EXCLUDED.progress_percent), completed = GREATEST(lesson_progress.completed, EXCLUDED.completed), updated_at = CURRENT_TIMESTAMP"
-        }
-        "mysql" => {
-            "INSERT INTO lesson_progress (user_id, lesson_id, progress_percent, completed, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE progress_percent = GREATEST(progress_percent, VALUES(progress_percent)), completed = GREATEST(completed, VALUES(completed)), updated_at = CURRENT_TIMESTAMP"
-        }
-        _ => {
-            "INSERT INTO lesson_progress (user_id, lesson_id, progress_percent, completed, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, lesson_id) DO UPDATE SET progress_percent = MAX(lesson_progress.progress_percent, excluded.progress_percent), completed = MAX(lesson_progress.completed, excluded.completed), updated_at = CURRENT_TIMESTAMP"
-        }
+        "postgres" => "INSERT INTO lesson_progress (user_id, lesson_id, progress_percent, completed, created_at, updated_at) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, lesson_id) DO UPDATE SET progress_percent = GREATEST(lesson_progress.progress_percent, EXCLUDED.progress_percent), completed = GREATEST(lesson_progress.completed, EXCLUDED.completed), updated_at = CURRENT_TIMESTAMP",
+        "mysql" => "INSERT INTO lesson_progress (user_id, lesson_id, progress_percent, completed, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE progress_percent = GREATEST(progress_percent, VALUES(progress_percent)), completed = GREATEST(completed, VALUES(completed)), updated_at = CURRENT_TIMESTAMP",
+        _ => "INSERT INTO lesson_progress (user_id, lesson_id, progress_percent, completed, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, lesson_id) DO UPDATE SET progress_percent = MAX(lesson_progress.progress_percent, excluded.progress_percent), completed = MAX(lesson_progress.completed, excluded.completed), updated_at = CURRENT_TIMESTAMP",
     };
     rullst::db::sqlx::query(upsert_sql)
         .bind(subject_user_id)
@@ -155,15 +137,9 @@ pub async fn record_progress(
         .map_err(|error| ProgressError::Database(error.into()))?;
 
     let history_sql = match driver {
-        "postgres" => {
-            "INSERT INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (event_key) DO NOTHING"
-        }
-        "mysql" => {
-            "INSERT IGNORE INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (event_key) DO NOTHING"
-        }
+        "postgres" => "INSERT INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (event_key) DO NOTHING",
+        "mysql" => "INSERT IGNORE INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (event_key) DO NOTHING",
     };
     let inserted = rullst::db::sqlx::query(history_sql)
         .bind(&event_key)
@@ -187,10 +163,7 @@ pub async fn record_progress(
         let progress = LessonProgress::for_learner(subject_user_id, lesson_id)
             .await?
             .ok_or(ProgressError::InvalidField("concurrent progress replay"))?;
-        return Ok(ProgressChange {
-            applied: false,
-            progress,
-        });
+        return Ok(ProgressChange { applied: false, progress });
     }
 
     if target_percent == 100 && previous_percent < 100 {
@@ -204,15 +177,9 @@ pub async fn record_progress(
         })
         .to_string();
         let outbox_sql = match driver {
-            "postgres" => {
-                "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (event_key) DO NOTHING"
-            }
-            "mysql" => {
-                "INSERT IGNORE INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-            }
-            _ => {
-                "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (event_key) DO NOTHING"
-            }
+            "postgres" => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (event_key) DO NOTHING",
+            "mysql" => "INSERT IGNORE INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+            _ => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (event_key) DO NOTHING",
         };
         rullst::db::sqlx::query(outbox_sql)
             .bind(school_id)
@@ -239,10 +206,7 @@ pub async fn record_progress(
         .commit()
         .await
         .map_err(|error| ProgressError::Database(error.into()))?;
-    Ok(ProgressChange {
-        applied: true,
-        progress,
-    })
+    Ok(ProgressChange { applied: true, progress })
 }
 
 pub async fn correct_progress(
@@ -273,12 +237,8 @@ pub async fn correct_progress(
         .await
         .map_err(|error| ProgressError::Database(error.into()))?;
     let progress_query = match driver {
-        "postgres" => {
-            "SELECT id, user_id, lesson_id, progress_percent, completed, created_at, updated_at FROM lesson_progress WHERE user_id = $1 AND lesson_id = $2"
-        }
-        _ => {
-            "SELECT id, user_id, lesson_id, progress_percent, completed, created_at, updated_at FROM lesson_progress WHERE user_id = ? AND lesson_id = ?"
-        }
+        "postgres" => "SELECT id, user_id, lesson_id, progress_percent, completed, created_at, updated_at FROM lesson_progress WHERE user_id = $1 AND lesson_id = $2",
+        _ => "SELECT id, user_id, lesson_id, progress_percent, completed, created_at, updated_at FROM lesson_progress WHERE user_id = ? AND lesson_id = ?",
     };
     let current = rullst::db::sqlx::query_as::<_, LessonProgress>(progress_query)
         .bind(subject_user_id)
@@ -288,12 +248,8 @@ pub async fn correct_progress(
         .map_err(|error| ProgressError::Database(error.into()))?
         .ok_or(ProgressError::InvalidField("missing progress"))?;
     let replay_sql = match driver {
-        "postgres" => {
-            "SELECT subject_user_id, lesson_id, current_percent FROM lesson_progress_events WHERE event_key = $1"
-        }
-        _ => {
-            "SELECT subject_user_id, lesson_id, current_percent FROM lesson_progress_events WHERE event_key = ?"
-        }
+        "postgres" => "SELECT subject_user_id, lesson_id, current_percent FROM lesson_progress_events WHERE event_key = $1",
+        _ => "SELECT subject_user_id, lesson_id, current_percent FROM lesson_progress_events WHERE event_key = ?",
     };
     let replay = rullst::db::sqlx::query_as::<_, (i32, i32, i32)>(replay_sql)
         .bind(&event_key)
@@ -302,27 +258,18 @@ pub async fn correct_progress(
         .map_err(|error| ProgressError::Database(error.into()))?;
     if let Some(binding) = replay {
         if binding != (subject_user_id, lesson_id, corrected_percent) {
-            return Err(ProgressError::InvalidField(
-                "correction idempotency binding",
-            ));
+            return Err(ProgressError::InvalidField("correction idempotency binding"));
         }
         transaction
             .commit()
             .await
             .map_err(|error| ProgressError::Database(error.into()))?;
-        return Ok(ProgressChange {
-            applied: false,
-            progress: current,
-        });
+        return Ok(ProgressChange { applied: false, progress: current });
     }
 
     let history_sql = match driver {
-        "postgres" => {
-            "INSERT INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
-        _ => {
-            "INSERT INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-        }
+        "postgres" => "INSERT INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        _ => "INSERT INTO lesson_progress_events (event_key, actor_user_id, subject_user_id, lesson_id, previous_percent, current_percent, event_kind, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
     };
     rullst::db::sqlx::query(history_sql)
         .bind(&event_key)
@@ -337,12 +284,8 @@ pub async fn correct_progress(
         .await
         .map_err(|error| ProgressError::Database(error.into()))?;
     let update_sql = match driver {
-        "postgres" => {
-            "UPDATE lesson_progress SET progress_percent = $1, completed = $2, updated_at = CURRENT_TIMESTAMP WHERE user_id = $3 AND lesson_id = $4"
-        }
-        _ => {
-            "UPDATE lesson_progress SET progress_percent = ?, completed = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND lesson_id = ?"
-        }
+        "postgres" => "UPDATE lesson_progress SET progress_percent = $1, completed = $2, updated_at = CURRENT_TIMESTAMP WHERE user_id = $3 AND lesson_id = $4",
+        _ => "UPDATE lesson_progress SET progress_percent = ?, completed = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ? AND lesson_id = ?",
     };
     rullst::db::sqlx::query(update_sql)
         .bind(corrected_percent)
@@ -362,8 +305,5 @@ pub async fn correct_progress(
         .commit()
         .await
         .map_err(|error| ProgressError::Database(error.into()))?;
-    Ok(ProgressChange {
-        applied: true,
-        progress,
-    })
+    Ok(ProgressChange { applied: true, progress })
 }
