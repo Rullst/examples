@@ -1882,7 +1882,7 @@ mod tests {
         let secret = "whsec_example_value_long_enough";
         let app = rullst::web::axum::Router::new().route(
             WEBHOOK_PATH,
-            rullst::web::axum::routing::post(|| async { StatusCode::ACCEPTED }),
+            rullst::routing::post(|| async { StatusCode::ACCEPTED }),
         );
         let app = rullst::security::apply_security_baseline_with_machine_endpoints(
             app,
@@ -1891,7 +1891,7 @@ mod tests {
             webhook_endpoints(secret).expect("machine endpoints"),
         )
         .expect("security baseline");
-        let mut request = rullst::web::axum::http::Request::post(WEBHOOK_PATH)
+        let mut request = rullst::http::Request::post(WEBHOOK_PATH)
             .header("host", "localhost:3000")
             .header("content-type", "application/json");
         if let Some(signature) = signature {

@@ -87,9 +87,9 @@ async fn studio_tailwind_patch(
     if html.contains("cdn.tailwindcss.com") {
         let patched = html.replace("https://cdn.tailwindcss.com", "/static/tailwind.js");
         parts.headers.remove(rullst::server::header::CONTENT_LENGTH);
-        return rullst::server::Response::from_parts(parts, axum::body::Body::from(patched));
+        return rullst::server::Response::from_parts(parts, rullst::server::Body::from(patched));
     }
-    rullst::server::Response::from_parts(parts, axum::body::Body::from(bytes))
+    rullst::server::Response::from_parts(parts, rullst::server::Body::from(bytes))
 }
 
 async fn nexus_mobile_patch(
@@ -194,9 +194,9 @@ document.addEventListener('DOMContentLoaded', () => {
 "#;
         let patched = html.replace("</body>", &format!("{patch}</body>"));
         parts.headers.remove(rullst::server::header::CONTENT_LENGTH);
-        return rullst::server::Response::from_parts(parts, axum::body::Body::from(patched));
+        return rullst::server::Response::from_parts(parts, rullst::server::Body::from(patched));
     }
-    rullst::server::Response::from_parts(parts, axum::body::Body::from(bytes))
+    rullst::server::Response::from_parts(parts, rullst::server::Body::from(bytes))
 }
 
 async fn manifest_handler() -> impl rullst::server::IntoResponse {
@@ -357,11 +357,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .layer(rullst::server::from_fn(studio_tailwind_patch));
     use blueprint_ai::admin::{Blueprint, Surface, integrate};
     let nexus = integrate(nexus, &nexus_auth, Blueprint::Lms, Surface::Nexus)?.layer(
-        axum::middleware::from_fn_with_state(tool_access.clone(), tool_access::guard),
+        rullst::middleware::from_fn_with_state(tool_access.clone(), tool_access::guard),
     );
     let studio_router =
         integrate(studio_router, &nexus_auth, Blueprint::Lms, Surface::Studio)?.layer(
-            axum::middleware::from_fn_with_state(tool_access.studio(), tool_access::guard),
+            rullst::middleware::from_fn_with_state(tool_access.studio(), tool_access::guard),
         );
 
     let is_prod_or_staging = std::env::var("RULLST_ENV")

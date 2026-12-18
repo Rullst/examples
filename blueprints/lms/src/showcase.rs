@@ -1,9 +1,7 @@
-use axum::{
-    extract::Request,
-    http::header,
-    middleware::Next,
-    response::{Html, IntoResponse, Response},
-};
+use rullst::extract::Request;
+use rullst::http::header;
+use rullst::middleware::Next;
+use rullst::response::{Html, IntoResponse, Response};
 
 pub const DEMO_EMAIL: &str = "demo@rullst.dev";
 pub const DEMO_PASSWORD: &str = "RullstAcademy2026!";
@@ -152,7 +150,7 @@ pub async fn shell(req: Request, next: Next) -> Response {
         .insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
     let (mut parts, body) = response.into_parts();
     let Ok(bytes) = axum::body::to_bytes(body, 4 * 1024 * 1024).await else {
-        return axum::http::StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        return rullst::http::StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
     let mut html = String::from_utf8_lossy(&bytes).into_owned();
     if html.contains("</head>") {
@@ -189,5 +187,5 @@ pub async fn shell(req: Request, next: Next) -> Response {
         }
     }
     parts.headers.remove(header::CONTENT_LENGTH);
-    Response::from_parts(parts, axum::body::Body::from(html))
+    Response::from_parts(parts, rullst::server::Body::from(html))
 }

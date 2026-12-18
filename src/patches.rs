@@ -34,7 +34,7 @@ async fn patch_html(response: Response, patch: impl FnOnce(&str) -> String) -> R
     };
     let patched = patch(&String::from_utf8_lossy(&bytes));
     parts.headers.remove(header::CONTENT_LENGTH);
-    Response::from_parts(parts, axum::body::Body::from(patched))
+    Response::from_parts(parts, rullst::server::Body::from(patched))
 }
 
 /// Adds the privacy links to Studio pages.

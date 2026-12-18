@@ -1,10 +1,11 @@
 //! Route-level tests through the same security baseline `Server` applies.
 
 use crate::showcase_nav::DEMO_PAGES;
-use axum::body::{Body, to_bytes};
-use axum::extract::ConnectInfo;
-use axum::http::{Request, StatusCode, header};
+use axum::body::to_bytes;
 use rullst::config::{BehaviorVersion, Environment, RullstConfig};
+use rullst::extract::ConnectInfo;
+use rullst::http::{Request, StatusCode, header};
+use rullst::server::Body;
 use std::net::SocketAddr;
 use std::sync::LazyLock;
 use tower::ServiceExt;
@@ -77,7 +78,7 @@ fn app_with(environment: Environment, behavior: BehaviorVersion) -> axum::Router
         .into_axum();
     rullst::security::apply_security_baseline(router, project_config().security, environment)
         .expect("security baseline")
-        .layer(axum::Extension(behavior))
+        .layer(rullst::extract::Extension(behavior))
 }
 
 fn with_peer(mut request: Request<Body>) -> Request<Body> {
