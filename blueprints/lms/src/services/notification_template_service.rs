@@ -17,9 +17,15 @@ pub enum NotificationTemplateError {
 impl std::fmt::Display for NotificationTemplateError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::UnsupportedKey => formatter.write_str("unsupported notification localization key"),
-            Self::InvalidPayload(error) => write!(formatter, "invalid notification template payload: {error}"),
-            Self::InvalidField(field) => write!(formatter, "invalid notification template field: {field}"),
+            Self::UnsupportedKey => {
+                formatter.write_str("unsupported notification localization key")
+            }
+            Self::InvalidPayload(error) => {
+                write!(formatter, "invalid notification template payload: {error}")
+            }
+            Self::InvalidField(field) => {
+                write!(formatter, "invalid notification template field: {field}")
+            }
         }
     }
 }
@@ -48,9 +54,9 @@ fn effective_locale(requested: &str) -> &'static str {
 fn valid_code(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 64
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.')
-        })
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
 }
 
 pub fn render_notification(
@@ -61,13 +67,15 @@ pub fn render_notification(
     if localization_key != "academy.achievement.awarded" {
         return Err(NotificationTemplateError::UnsupportedKey);
     }
-    let payload: AchievementAwardedV1 = serde_json::from_str(payload_json)
-        .map_err(NotificationTemplateError::InvalidPayload)?;
+    let payload: AchievementAwardedV1 =
+        serde_json::from_str(payload_json).map_err(NotificationTemplateError::InvalidPayload)?;
     if payload.schema_version != 1
         || payload.recorded_actor_user_id <= 0
         || !valid_code(&payload.achievement_code)
     {
-        return Err(NotificationTemplateError::InvalidField("achievement payload"));
+        return Err(NotificationTemplateError::InvalidField(
+            "achievement payload",
+        ));
     }
     let locale = effective_locale(requested_locale);
     let (title, body) = match locale {

@@ -26,17 +26,29 @@ impl User {
 }
 
 impl NexusModel for User {
-    fn nexus_table() -> &'static str { "users" }
-    fn nexus_label() -> &'static str { "Learners" }
-    fn nexus_icon() -> &'static str { "👥" }
+    fn nexus_table() -> &'static str {
+        "users"
+    }
+    fn nexus_label() -> &'static str {
+        "Learners"
+    }
+    fn nexus_icon() -> &'static str {
+        "👥"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
             FieldMeta::new("name", "Name", FieldKind::Text),
             FieldMeta::new("email", "Email", FieldKind::Text),
-            FieldMeta::new("password_hash", "Password Hash", FieldKind::Text).hidden().readonly(),
+            FieldMeta::new("password_hash", "Password Hash", FieldKind::Text)
+                .hidden()
+                .readonly(),
             FieldMeta::new("oauth_provider", "OAuth Provider", FieldKind::Text).readonly(),
-            FieldMeta::new("oauth_id", "OAuth ID", FieldKind::Text).hidden().readonly(),
+            FieldMeta::new("oauth_id", "OAuth ID", FieldKind::Text)
+                .hidden()
+                .readonly(),
             FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
             FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]

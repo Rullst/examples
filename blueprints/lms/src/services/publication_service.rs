@@ -27,10 +27,16 @@ impl std::fmt::Display for PublicationError {
         match self {
             Self::Forbidden => formatter.write_str("course publication access denied"),
             Self::NotFound => formatter.write_str("course version not found"),
-            Self::InvalidField(field) => write!(formatter, "invalid course publication field: {field}"),
+            Self::InvalidField(field) => {
+                write!(formatter, "invalid course publication field: {field}")
+            }
             Self::InvalidState => formatter.write_str("course version state transition rejected"),
-            Self::SeparationOfDuties => formatter.write_str("course author cannot approve the same version"),
-            Self::Database(error) => write!(formatter, "course publication database error: {error}"),
+            Self::SeparationOfDuties => {
+                formatter.write_str("course author cannot approve the same version")
+            }
+            Self::Database(error) => {
+                write!(formatter, "course publication database error: {error}")
+            }
         }
     }
 }
@@ -38,11 +44,16 @@ impl std::fmt::Display for PublicationError {
 impl std::error::Error for PublicationError {}
 
 impl From<rullst_orm::Error> for PublicationError {
-    fn from(error: rullst_orm::Error) -> Self { Self::Database(error) }
+    fn from(error: rullst_orm::Error) -> Self {
+        Self::Database(error)
+    }
 }
 
 fn actor_id(context: &UserContext) -> Result<i32, PublicationError> {
-    context.user_id.parse::<i32>().map_err(|_| PublicationError::Forbidden)
+    context
+        .user_id
+        .parse::<i32>()
+        .map_err(|_| PublicationError::Forbidden)
 }
 
 fn authorize_author(context: &UserContext) -> Result<i32, PublicationError> {
@@ -63,7 +74,8 @@ async fn authorize_course_scope(
     context: &UserContext,
     course_id: i32,
 ) -> Result<(), PublicationError> {
-    school_service::authorize_course(context, course_id).await
+    school_service::authorize_course(context, course_id)
+        .await
         .map(|_| ())
         .map_err(|error| match error {
             school_service::SchoolError::Database(error) => PublicationError::Database(error),
@@ -80,8 +92,10 @@ async fn authorize_version_scope(
         "postgres" => "SELECT course_id FROM course_versions WHERE id = $1",
         _ => "SELECT course_id FROM course_versions WHERE id = ?",
     };
-    let course_id = rullst::db::sqlx::query_scalar::<_, i32>(sql).bind(version_id)
-        .fetch_optional(rullst::db::Orm::pool()?).await
+    let course_id = rullst::db::sqlx::query_scalar::<_, i32>(sql)
+        .bind(version_id)
+        .fetch_optional(rullst::db::Orm::pool()?)
+        .await
         .map_err(|error| PublicationError::Database(error.into()))?
         .ok_or(PublicationError::NotFound)?;
     authorize_course_scope(context, course_id).await
@@ -90,9 +104,9 @@ async fn authorize_version_scope(
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
-        })
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
 }
 
 pub async fn create_draft(
@@ -117,7 +131,10 @@ pub async fn create_draft(
     }
     let pool = rullst::db::Orm::pool()?;
     let driver = rullst::db::Orm::driver()?;
-    let mut transaction = pool.begin().await.map_err(|error| PublicationError::Database(error.into()))?;
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| PublicationError::Database(error.into()))?;
     let revision_sql = match driver {
         "postgres" => "SELECT COALESCE(MAX(revision), 0) FROM course_versions WHERE course_id = $1",
         _ => "SELECT COALESCE(MAX(revision), 0) FROM course_versions WHERE course_id = ?",
@@ -127,25 +144,48 @@ pub async fn create_draft(
         .fetch_one(&mut *transaction)
         .await
         .map_err(|error| PublicationError::Database(error.into()))?;
-    let revision = prior.checked_add(1).ok_or(PublicationError::InvalidField("revision"))?;
+    let revision = prior
+        .checked_add(1)
+        .ok_or(PublicationError::InvalidField("revision"))?;
     let insert_sql = match driver {
-        "postgres" => "INSERT INTO course_versions (course_id, version_key, revision, status, content_json, authored_by, reviewed_by, scheduled_at_epoch, published_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-        _ => "INSERT INTO course_versions (course_id, version_key, revision, status, content_json, authored_by, reviewed_by, scheduled_at_epoch, published_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        "postgres" => {
+            "INSERT INTO course_versions (course_id, version_key, revision, status, content_json, authored_by, reviewed_by, scheduled_at_epoch, published_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
+        _ => {
+            "INSERT INTO course_versions (course_id, version_key, revision, status, content_json, authored_by, reviewed_by, scheduled_at_epoch, published_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
     };
     rullst::db::sqlx::query(insert_sql)
-        .bind(course_id).bind(version_key).bind(revision).bind("draft")
-        .bind(content_json).bind(author)
-        .execute(&mut *transaction).await
+        .bind(course_id)
+        .bind(version_key)
+        .bind(revision)
+        .bind("draft")
+        .bind(content_json)
+        .bind(author)
+        .execute(&mut *transaction)
+        .await
         .map_err(|error| PublicationError::Database(error.into()))?;
     let id_sql = match driver {
         "postgres" => "SELECT id FROM course_versions WHERE version_key = $1",
         _ => "SELECT id FROM course_versions WHERE version_key = ?",
     };
-    let id = rullst::db::sqlx::query_scalar::<_, i32>(id_sql).bind(version_key)
-        .fetch_one(&mut *transaction).await
+    let id = rullst::db::sqlx::query_scalar::<_, i32>(id_sql)
+        .bind(version_key)
+        .fetch_one(&mut *transaction)
+        .await
         .map_err(|error| PublicationError::Database(error.into()))?;
-    transaction.commit().await.map_err(|error| PublicationError::Database(error.into()))?;
-    Ok(CourseVersionReceipt { id, course_id, version_key: version_key.to_string(), revision, status: "draft".to_string(), applied: true })
+    transaction
+        .commit()
+        .await
+        .map_err(|error| PublicationError::Database(error.into()))?;
+    Ok(CourseVersionReceipt {
+        id,
+        course_id,
+        version_key: version_key.to_string(),
+        revision,
+        status: "draft".to_string(),
+        applied: true,
+    })
 }
 
 pub async fn submit_for_review(
@@ -153,27 +193,44 @@ pub async fn submit_for_review(
     version_id: i32,
 ) -> Result<bool, PublicationError> {
     let actor = authorize_author(context)?;
-    if version_id <= 0 { return Err(PublicationError::InvalidField("version")); }
+    if version_id <= 0 {
+        return Err(PublicationError::InvalidField("version"));
+    }
     authorize_version_scope(context, version_id).await?;
     let driver = rullst::db::Orm::driver()?;
     let owner_sql = match driver {
         "postgres" => "SELECT authored_by FROM course_versions WHERE id = $1",
         _ => "SELECT authored_by FROM course_versions WHERE id = ?",
     };
-    let owner = rullst::db::sqlx::query_scalar::<_, i32>(owner_sql).bind(version_id)
-        .fetch_optional(rullst::db::Orm::pool()?).await
+    let owner = rullst::db::sqlx::query_scalar::<_, i32>(owner_sql)
+        .bind(version_id)
+        .fetch_optional(rullst::db::Orm::pool()?)
+        .await
         .map_err(|error| PublicationError::Database(error.into()))?
         .ok_or(PublicationError::NotFound)?;
     RbacGuard::authorize_owner_or_role(context, &owner.to_string(), "admin")
         .map_err(|_| PublicationError::Forbidden)?;
     let update_sql = match driver {
-        "postgres" => "UPDATE course_versions SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND authored_by = $3 AND status = $4",
-        _ => "UPDATE course_versions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND authored_by = ? AND status = ?",
+        "postgres" => {
+            "UPDATE course_versions SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND authored_by = $3 AND status = $4"
+        }
+        _ => {
+            "UPDATE course_versions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND authored_by = ? AND status = ?"
+        }
     };
-    let changed = rullst::db::sqlx::query(update_sql).bind("review").bind(version_id)
-        .bind(owner).bind("draft").execute(rullst::db::Orm::pool()?).await
-        .map_err(|error| PublicationError::Database(error.into()))?.rows_affected() == 1;
-    if !changed && actor != owner { return Err(PublicationError::Forbidden); }
+    let changed = rullst::db::sqlx::query(update_sql)
+        .bind("review")
+        .bind(version_id)
+        .bind(owner)
+        .bind("draft")
+        .execute(rullst::db::Orm::pool()?)
+        .await
+        .map_err(|error| PublicationError::Database(error.into()))?
+        .rows_affected()
+        == 1;
+    if !changed && actor != owner {
+        return Err(PublicationError::Forbidden);
+    }
     Ok(changed)
 }
 
@@ -190,13 +247,22 @@ pub async fn review_version_at(
     authorize_version_scope(context, version_id).await?;
     let pool = rullst::db::Orm::pool()?;
     let driver = rullst::db::Orm::driver()?;
-    let mut transaction = pool.begin().await.map_err(|error| PublicationError::Database(error.into()))?;
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| PublicationError::Database(error.into()))?;
     let fetch_sql = match driver {
-        "postgres" => "SELECT course_id, version_key, revision, status, authored_by, scheduled_at_epoch, reviewed_by FROM course_versions WHERE id = $1",
-        _ => "SELECT course_id, version_key, revision, status, authored_by, scheduled_at_epoch, reviewed_by FROM course_versions WHERE id = ?",
+        "postgres" => {
+            "SELECT course_id, version_key, revision, status, authored_by, scheduled_at_epoch, reviewed_by FROM course_versions WHERE id = $1"
+        }
+        _ => {
+            "SELECT course_id, version_key, revision, status, authored_by, scheduled_at_epoch, reviewed_by FROM course_versions WHERE id = ?"
+        }
     };
     let row = rullst::db::sqlx::query_as::<_, (i32, String, i32, String, i32, i64, i32)>(fetch_sql)
-        .bind(version_id).fetch_optional(&mut *transaction).await
+        .bind(version_id)
+        .fetch_optional(&mut *transaction)
+        .await
         .map_err(|error| PublicationError::Database(error.into()))?
         .ok_or(PublicationError::NotFound)?;
     let activating_scheduled = row.3 == "scheduled" && row.5 > 0 && row.5 <= now_epoch;
@@ -205,52 +271,131 @@ pub async fn review_version_at(
     {
         return Err(PublicationError::SeparationOfDuties);
     }
-    if row.3 != "review" && !activating_scheduled { return Err(PublicationError::InvalidState); }
+    if row.3 != "review" && !activating_scheduled {
+        return Err(PublicationError::InvalidState);
+    }
     if row.3 == "review" && publish_at_epoch > now_epoch {
         let schedule_sql = match driver {
-            "postgres" => "UPDATE course_versions SET status = $1, reviewed_by = $2, scheduled_at_epoch = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $4 AND status = $5",
-            _ => "UPDATE course_versions SET status = ?, reviewed_by = ?, scheduled_at_epoch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?",
+            "postgres" => {
+                "UPDATE course_versions SET status = $1, reviewed_by = $2, scheduled_at_epoch = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $4 AND status = $5"
+            }
+            _ => {
+                "UPDATE course_versions SET status = ?, reviewed_by = ?, scheduled_at_epoch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?"
+            }
         };
-        let changed = rullst::db::sqlx::query(schedule_sql).bind("scheduled").bind(reviewer)
-            .bind(publish_at_epoch).bind(version_id).bind("review")
-            .execute(&mut *transaction).await
-            .map_err(|error| PublicationError::Database(error.into()))?.rows_affected() == 1;
-        if !changed { return Err(PublicationError::InvalidState); }
-        transaction.commit().await.map_err(|error| PublicationError::Database(error.into()))?;
-        return Ok(CourseVersionReceipt { id: version_id, course_id: row.0, version_key: row.1, revision: row.2, status: "scheduled".to_string(), applied: true });
+        let changed = rullst::db::sqlx::query(schedule_sql)
+            .bind("scheduled")
+            .bind(reviewer)
+            .bind(publish_at_epoch)
+            .bind(version_id)
+            .bind("review")
+            .execute(&mut *transaction)
+            .await
+            .map_err(|error| PublicationError::Database(error.into()))?
+            .rows_affected()
+            == 1;
+        if !changed {
+            return Err(PublicationError::InvalidState);
+        }
+        transaction
+            .commit()
+            .await
+            .map_err(|error| PublicationError::Database(error.into()))?;
+        return Ok(CourseVersionReceipt {
+            id: version_id,
+            course_id: row.0,
+            version_key: row.1,
+            revision: row.2,
+            status: "scheduled".to_string(),
+            applied: true,
+        });
     }
     let archive_sql = match driver {
-        "postgres" => "UPDATE course_versions SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE course_id = $2 AND status = $3 AND id <> $4",
-        _ => "UPDATE course_versions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE course_id = ? AND status = ? AND id <> ?",
+        "postgres" => {
+            "UPDATE course_versions SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE course_id = $2 AND status = $3 AND id <> $4"
+        }
+        _ => {
+            "UPDATE course_versions SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE course_id = ? AND status = ? AND id <> ?"
+        }
     };
-    rullst::db::sqlx::query(archive_sql).bind("archived").bind(row.0).bind("published")
-        .bind(version_id).execute(&mut *transaction).await
+    rullst::db::sqlx::query(archive_sql)
+        .bind("archived")
+        .bind(row.0)
+        .bind("published")
+        .bind(version_id)
+        .execute(&mut *transaction)
+        .await
         .map_err(|error| PublicationError::Database(error.into()))?;
     let publish_sql = match driver {
-        "postgres" => "UPDATE course_versions SET status = $1, reviewed_by = $2, published_at_epoch = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $4 AND status IN ($5, $6)",
-        _ => "UPDATE course_versions SET status = ?, reviewed_by = ?, published_at_epoch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN (?, ?)",
+        "postgres" => {
+            "UPDATE course_versions SET status = $1, reviewed_by = $2, published_at_epoch = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $4 AND status IN ($5, $6)"
+        }
+        _ => {
+            "UPDATE course_versions SET status = ?, reviewed_by = ?, published_at_epoch = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN (?, ?)"
+        }
     };
-    let recorded_reviewer = if activating_scheduled { row.6 } else { reviewer };
-    let changed = rullst::db::sqlx::query(publish_sql).bind("published").bind(recorded_reviewer)
-        .bind(now_epoch).bind(version_id).bind("review").bind("scheduled")
-        .execute(&mut *transaction).await
-        .map_err(|error| PublicationError::Database(error.into()))?.rows_affected() == 1;
-    if !changed { return Err(PublicationError::InvalidState); }
+    let recorded_reviewer = if activating_scheduled {
+        row.6
+    } else {
+        reviewer
+    };
+    let changed = rullst::db::sqlx::query(publish_sql)
+        .bind("published")
+        .bind(recorded_reviewer)
+        .bind(now_epoch)
+        .bind(version_id)
+        .bind("review")
+        .bind("scheduled")
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| PublicationError::Database(error.into()))?
+        .rows_affected()
+        == 1;
+    if !changed {
+        return Err(PublicationError::InvalidState);
+    }
     let event_key = format!("course-published:{}", row.1);
     let payload = serde_json::json!({"schema_version":1,"actor_user_id":reviewer,"course_id":row.0,"course_version_id":version_id,"version_key":row.1,"revision":row.2}).to_string();
-    let school_id = school_service::context_school_id(context).await
-        .map_err(|error| match error {
-            school_service::SchoolError::Database(error) => PublicationError::Database(error),
-            _ => PublicationError::Forbidden,
-        })?;
+    let school_id =
+        school_service::context_school_id(context)
+            .await
+            .map_err(|error| match error {
+                school_service::SchoolError::Database(error) => PublicationError::Database(error),
+                _ => PublicationError::Forbidden,
+            })?;
     let event_sql = match driver {
-        "postgres" => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, 0, $4, $5, 0, $6, $7, $8, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
-        "mysql" => "INSERT IGNORE INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-        _ => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+        "postgres" => {
+            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, 0, $4, $5, 0, $6, $7, $8, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
+        }
+        "mysql" => {
+            "INSERT IGNORE INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
+        _ => {
+            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
+        }
     };
-    rullst::db::sqlx::query(event_sql).bind(school_id).bind(event_key).bind("course_published").bind(payload)
-        .bind("pending").bind("").bind("").bind("").execute(&mut *transaction).await
+    rullst::db::sqlx::query(event_sql)
+        .bind(school_id)
+        .bind(event_key)
+        .bind("course_published")
+        .bind(payload)
+        .bind("pending")
+        .bind("")
+        .bind("")
+        .bind("")
+        .execute(&mut *transaction)
+        .await
         .map_err(|error| PublicationError::Database(error.into()))?;
-    transaction.commit().await.map_err(|error| PublicationError::Database(error.into()))?;
-    Ok(CourseVersionReceipt { id: version_id, course_id: row.0, version_key: row.1, revision: row.2, status: "published".to_string(), applied: true })
+    transaction
+        .commit()
+        .await
+        .map_err(|error| PublicationError::Database(error.into()))?;
+    Ok(CourseVersionReceipt {
+        id: version_id,
+        course_id: row.0,
+        version_key: row.1,
+        revision: row.2,
+        status: "published".to_string(),
+        applied: true,
+    })
 }

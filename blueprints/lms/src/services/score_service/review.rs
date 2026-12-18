@@ -134,17 +134,27 @@ pub(super) async fn apply_review_schedule(
     value: &ScoreSubmission,
 ) -> Result<(), ScoreError> {
     let policy_sql = match driver {
-        "postgres" => "SELECT algorithm_version, passing_ratio_milli, first_interval_seconds, lapse_interval_seconds, maximum_interval_seconds, enabled FROM activity_review_policies WHERE activity_id = $1 FOR UPDATE",
-        "mysql" => "SELECT algorithm_version, passing_ratio_milli, first_interval_seconds, lapse_interval_seconds, maximum_interval_seconds, enabled FROM activity_review_policies WHERE activity_id = ? FOR UPDATE",
-        _ => "SELECT algorithm_version, passing_ratio_milli, first_interval_seconds, lapse_interval_seconds, maximum_interval_seconds, enabled FROM activity_review_policies WHERE activity_id = ?",
+        "postgres" => {
+            "SELECT algorithm_version, passing_ratio_milli, first_interval_seconds, lapse_interval_seconds, maximum_interval_seconds, enabled FROM activity_review_policies WHERE activity_id = $1 FOR UPDATE"
+        }
+        "mysql" => {
+            "SELECT algorithm_version, passing_ratio_milli, first_interval_seconds, lapse_interval_seconds, maximum_interval_seconds, enabled FROM activity_review_policies WHERE activity_id = ? FOR UPDATE"
+        }
+        _ => {
+            "SELECT algorithm_version, passing_ratio_milli, first_interval_seconds, lapse_interval_seconds, maximum_interval_seconds, enabled FROM activity_review_policies WHERE activity_id = ?"
+        }
     };
     let row = rullst::db::sqlx::query_as::<_, (String, i32, i64, i64, i64, i32)>(policy_sql)
         .bind(value.activity_id)
         .fetch_optional(&mut **transaction)
         .await
         .map_err(|error| ScoreError::Database(error.into()))?;
-    let Some(row) = row else { return Ok(()); };
-    if row.5 == 0 { return Ok(()); }
+    let Some(row) = row else {
+        return Ok(());
+    };
+    if row.5 == 0 {
+        return Ok(());
+    }
     if row.0 != REVIEW_ALGORITHM_V1 || row.5 != 1 {
         return Err(ScoreError::InvalidField("review policy"));
     }
@@ -156,9 +166,15 @@ pub(super) async fn apply_review_schedule(
     };
     validate_policy(policy)?;
     let state_sql = match driver {
-        "postgres" => "SELECT repetitions, lapses, ease_milli, interval_seconds, algorithm_version FROM activity_review_states WHERE subject_user_id = $1 AND activity_id = $2 FOR UPDATE",
-        "mysql" => "SELECT repetitions, lapses, ease_milli, interval_seconds, algorithm_version FROM activity_review_states WHERE subject_user_id = ? AND activity_id = ? FOR UPDATE",
-        _ => "SELECT repetitions, lapses, ease_milli, interval_seconds, algorithm_version FROM activity_review_states WHERE subject_user_id = ? AND activity_id = ?",
+        "postgres" => {
+            "SELECT repetitions, lapses, ease_milli, interval_seconds, algorithm_version FROM activity_review_states WHERE subject_user_id = $1 AND activity_id = $2 FOR UPDATE"
+        }
+        "mysql" => {
+            "SELECT repetitions, lapses, ease_milli, interval_seconds, algorithm_version FROM activity_review_states WHERE subject_user_id = ? AND activity_id = ? FOR UPDATE"
+        }
+        _ => {
+            "SELECT repetitions, lapses, ease_milli, interval_seconds, algorithm_version FROM activity_review_states WHERE subject_user_id = ? AND activity_id = ?"
+        }
     };
     let state = rullst::db::sqlx::query_as::<_, (i32, i32, i32, i64, String)>(state_sql)
         .bind(value.subject_user_id)
@@ -166,7 +182,10 @@ pub(super) async fn apply_review_schedule(
         .fetch_optional(&mut **transaction)
         .await
         .map_err(|error| ScoreError::Database(error.into()))?;
-    if state.as_ref().is_some_and(|state| state.4 != REVIEW_ALGORITHM_V1) {
+    if state
+        .as_ref()
+        .is_some_and(|state| state.4 != REVIEW_ALGORITHM_V1)
+    {
         return Err(ScoreError::InvalidField("review algorithm migration"));
     }
     let previous = state.map(|state| ReviewSnapshot {
@@ -183,18 +202,33 @@ pub(super) async fn apply_review_schedule(
         value.finished_at_epoch,
     )?;
     let upsert_sql = match driver {
-        "postgres" => "INSERT INTO activity_review_states (school_id, subject_user_id, course_id, activity_id, algorithm_version, repetitions, lapses, ease_milli, interval_seconds, due_at_epoch, last_attempt_key, last_points, last_max_score, last_reviewed_at_epoch, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT (subject_user_id, activity_id) DO UPDATE SET school_id = EXCLUDED.school_id, course_id = EXCLUDED.course_id, algorithm_version = EXCLUDED.algorithm_version, repetitions = EXCLUDED.repetitions, lapses = EXCLUDED.lapses, ease_milli = EXCLUDED.ease_milli, interval_seconds = EXCLUDED.interval_seconds, due_at_epoch = EXCLUDED.due_at_epoch, last_attempt_key = EXCLUDED.last_attempt_key, last_points = EXCLUDED.last_points, last_max_score = EXCLUDED.last_max_score, last_reviewed_at_epoch = EXCLUDED.last_reviewed_at_epoch, updated_at = CURRENT_TIMESTAMP",
-        "mysql" => "INSERT INTO activity_review_states (school_id, subject_user_id, course_id, activity_id, algorithm_version, repetitions, lapses, ease_milli, interval_seconds, due_at_epoch, last_attempt_key, last_points, last_max_score, last_reviewed_at_epoch, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE school_id = VALUES(school_id), course_id = VALUES(course_id), algorithm_version = VALUES(algorithm_version), repetitions = VALUES(repetitions), lapses = VALUES(lapses), ease_milli = VALUES(ease_milli), interval_seconds = VALUES(interval_seconds), due_at_epoch = VALUES(due_at_epoch), last_attempt_key = VALUES(last_attempt_key), last_points = VALUES(last_points), last_max_score = VALUES(last_max_score), last_reviewed_at_epoch = VALUES(last_reviewed_at_epoch), updated_at = CURRENT_TIMESTAMP",
-        _ => "INSERT INTO activity_review_states (school_id, subject_user_id, course_id, activity_id, algorithm_version, repetitions, lapses, ease_milli, interval_seconds, due_at_epoch, last_attempt_key, last_points, last_max_score, last_reviewed_at_epoch, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT (subject_user_id, activity_id) DO UPDATE SET school_id = excluded.school_id, course_id = excluded.course_id, algorithm_version = excluded.algorithm_version, repetitions = excluded.repetitions, lapses = excluded.lapses, ease_milli = excluded.ease_milli, interval_seconds = excluded.interval_seconds, due_at_epoch = excluded.due_at_epoch, last_attempt_key = excluded.last_attempt_key, last_points = excluded.last_points, last_max_score = excluded.last_max_score, last_reviewed_at_epoch = excluded.last_reviewed_at_epoch, updated_at = CURRENT_TIMESTAMP",
+        "postgres" => {
+            "INSERT INTO activity_review_states (school_id, subject_user_id, course_id, activity_id, algorithm_version, repetitions, lapses, ease_milli, interval_seconds, due_at_epoch, last_attempt_key, last_points, last_max_score, last_reviewed_at_epoch, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT (subject_user_id, activity_id) DO UPDATE SET school_id = EXCLUDED.school_id, course_id = EXCLUDED.course_id, algorithm_version = EXCLUDED.algorithm_version, repetitions = EXCLUDED.repetitions, lapses = EXCLUDED.lapses, ease_milli = EXCLUDED.ease_milli, interval_seconds = EXCLUDED.interval_seconds, due_at_epoch = EXCLUDED.due_at_epoch, last_attempt_key = EXCLUDED.last_attempt_key, last_points = EXCLUDED.last_points, last_max_score = EXCLUDED.last_max_score, last_reviewed_at_epoch = EXCLUDED.last_reviewed_at_epoch, updated_at = CURRENT_TIMESTAMP"
+        }
+        "mysql" => {
+            "INSERT INTO activity_review_states (school_id, subject_user_id, course_id, activity_id, algorithm_version, repetitions, lapses, ease_milli, interval_seconds, due_at_epoch, last_attempt_key, last_points, last_max_score, last_reviewed_at_epoch, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE school_id = VALUES(school_id), course_id = VALUES(course_id), algorithm_version = VALUES(algorithm_version), repetitions = VALUES(repetitions), lapses = VALUES(lapses), ease_milli = VALUES(ease_milli), interval_seconds = VALUES(interval_seconds), due_at_epoch = VALUES(due_at_epoch), last_attempt_key = VALUES(last_attempt_key), last_points = VALUES(last_points), last_max_score = VALUES(last_max_score), last_reviewed_at_epoch = VALUES(last_reviewed_at_epoch), updated_at = CURRENT_TIMESTAMP"
+        }
+        _ => {
+            "INSERT INTO activity_review_states (school_id, subject_user_id, course_id, activity_id, algorithm_version, repetitions, lapses, ease_milli, interval_seconds, due_at_epoch, last_attempt_key, last_points, last_max_score, last_reviewed_at_epoch, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT (subject_user_id, activity_id) DO UPDATE SET school_id = excluded.school_id, course_id = excluded.course_id, algorithm_version = excluded.algorithm_version, repetitions = excluded.repetitions, lapses = excluded.lapses, ease_milli = excluded.ease_milli, interval_seconds = excluded.interval_seconds, due_at_epoch = excluded.due_at_epoch, last_attempt_key = excluded.last_attempt_key, last_points = excluded.last_points, last_max_score = excluded.last_max_score, last_reviewed_at_epoch = excluded.last_reviewed_at_epoch, updated_at = CURRENT_TIMESTAMP"
+        }
     };
     rullst::db::sqlx::query(upsert_sql)
-        .bind(school_id).bind(value.subject_user_id).bind(value.course_id)
-        .bind(value.activity_id).bind(REVIEW_ALGORITHM_V1)
-        .bind(next.repetitions).bind(next.lapses).bind(next.ease_milli)
-        .bind(next.interval_seconds).bind(next.due_at_epoch)
-        .bind(&value.attempt_key).bind(value.points).bind(value.max_score)
+        .bind(school_id)
+        .bind(value.subject_user_id)
+        .bind(value.course_id)
+        .bind(value.activity_id)
+        .bind(REVIEW_ALGORITHM_V1)
+        .bind(next.repetitions)
+        .bind(next.lapses)
+        .bind(next.ease_milli)
+        .bind(next.interval_seconds)
+        .bind(next.due_at_epoch)
+        .bind(&value.attempt_key)
+        .bind(value.points)
+        .bind(value.max_score)
         .bind(value.finished_at_epoch)
-        .execute(&mut **transaction).await
+        .execute(&mut **transaction)
+        .await
         .map_err(|error| ScoreError::Database(error.into()))?;
     Ok(())
 }
@@ -210,26 +244,40 @@ pub async fn due_reviews_at(
     if subject_user_id <= 0 || observed_at_epoch <= 0 || !(1..=50).contains(&limit) {
         return Err(ScoreError::InvalidField("due review query"));
     }
-    let school_id = school_service::authorize_school_membership_at(
-        context, subject_user_id, observed_at_epoch,
-    ).await.map_err(|error| match error {
-        school_service::SchoolError::Database(error) => ScoreError::Database(error),
-        _ => ScoreError::Forbidden,
-    })?;
+    let school_id =
+        school_service::authorize_school_membership_at(context, subject_user_id, observed_at_epoch)
+            .await
+            .map_err(|error| match error {
+                school_service::SchoolError::Database(error) => ScoreError::Database(error),
+                _ => ScoreError::Forbidden,
+            })?;
     let driver = rullst::db::Orm::driver()?;
     let sql = match driver {
-        "postgres" => "SELECT rs.activity_id, rs.course_id, a.title, rs.due_at_epoch, rs.repetitions, rs.lapses FROM activity_review_states rs INNER JOIN activities a ON a.id = rs.activity_id INNER JOIN lessons l ON l.id = a.lesson_id AND l.course_id = rs.course_id INNER JOIN course_school_scopes css ON css.course_id = rs.course_id AND css.school_id = rs.school_id INNER JOIN enrollments e ON e.user_id = rs.subject_user_id AND e.course_id = rs.course_id WHERE rs.school_id = $1 AND rs.subject_user_id = $2 AND rs.due_at_epoch <= $3 AND e.status = $4 ORDER BY rs.due_at_epoch ASC, rs.activity_id ASC LIMIT $5",
-        _ => "SELECT rs.activity_id, rs.course_id, a.title, rs.due_at_epoch, rs.repetitions, rs.lapses FROM activity_review_states rs INNER JOIN activities a ON a.id = rs.activity_id INNER JOIN lessons l ON l.id = a.lesson_id AND l.course_id = rs.course_id INNER JOIN course_school_scopes css ON css.course_id = rs.course_id AND css.school_id = rs.school_id INNER JOIN enrollments e ON e.user_id = rs.subject_user_id AND e.course_id = rs.course_id WHERE rs.school_id = ? AND rs.subject_user_id = ? AND rs.due_at_epoch <= ? AND e.status = ? ORDER BY rs.due_at_epoch ASC, rs.activity_id ASC LIMIT ?",
+        "postgres" => {
+            "SELECT rs.activity_id, rs.course_id, a.title, rs.due_at_epoch, rs.repetitions, rs.lapses FROM activity_review_states rs INNER JOIN activities a ON a.id = rs.activity_id INNER JOIN lessons l ON l.id = a.lesson_id AND l.course_id = rs.course_id INNER JOIN course_school_scopes css ON css.course_id = rs.course_id AND css.school_id = rs.school_id INNER JOIN enrollments e ON e.user_id = rs.subject_user_id AND e.course_id = rs.course_id WHERE rs.school_id = $1 AND rs.subject_user_id = $2 AND rs.due_at_epoch <= $3 AND e.status = $4 ORDER BY rs.due_at_epoch ASC, rs.activity_id ASC LIMIT $5"
+        }
+        _ => {
+            "SELECT rs.activity_id, rs.course_id, a.title, rs.due_at_epoch, rs.repetitions, rs.lapses FROM activity_review_states rs INNER JOIN activities a ON a.id = rs.activity_id INNER JOIN lessons l ON l.id = a.lesson_id AND l.course_id = rs.course_id INNER JOIN course_school_scopes css ON css.course_id = rs.course_id AND css.school_id = rs.school_id INNER JOIN enrollments e ON e.user_id = rs.subject_user_id AND e.course_id = rs.course_id WHERE rs.school_id = ? AND rs.subject_user_id = ? AND rs.due_at_epoch <= ? AND e.status = ? ORDER BY rs.due_at_epoch ASC, rs.activity_id ASC LIMIT ?"
+        }
     };
     let rows = rullst::db::sqlx::query_as::<_, (i32, i32, String, i64, i32, i32)>(sql)
-        .bind(school_id).bind(subject_user_id).bind(observed_at_epoch).bind("active")
-        .bind(i64::from(limit)).fetch_all(rullst::db::Orm::pool()?).await
+        .bind(school_id)
+        .bind(subject_user_id)
+        .bind(observed_at_epoch)
+        .bind("active")
+        .bind(i64::from(limit))
+        .fetch_all(rullst::db::Orm::pool()?)
+        .await
         .map_err(|error| ScoreError::Database(error.into()))?;
     let mut reviews = Vec::with_capacity(rows.len());
     for row in rows {
         let authorized = school_service::authorize_course_enrollment_at(
-            context, subject_user_id, row.1, observed_at_epoch,
-        ).await;
+            context,
+            subject_user_id,
+            row.1,
+            observed_at_epoch,
+        )
+        .await;
         match authorized {
             Ok(authorized_school) if authorized_school == school_id => reviews.push(DueReview {
                 activity_id: row.0,
@@ -240,7 +288,9 @@ pub async fn due_reviews_at(
                 lapses: row.5,
             }),
             Ok(_) | Err(school_service::SchoolError::Forbidden) => {}
-            Err(school_service::SchoolError::Database(error)) => return Err(ScoreError::Database(error)),
+            Err(school_service::SchoolError::Database(error)) => {
+                return Err(ScoreError::Database(error));
+            }
             Err(_) => return Err(ScoreError::Forbidden),
         }
     }
@@ -281,8 +331,11 @@ mod tests {
                 ease_milli: first.ease_milli,
                 interval_seconds: first.interval_seconds,
             }),
-            80, 80, 100_000,
-        ).expect("second review");
+            80,
+            80,
+            100_000,
+        )
+        .expect("second review");
         assert!(second.interval_seconds > first.interval_seconds);
         let lapse = transition(
             policy(),
@@ -292,8 +345,11 @@ mod tests {
                 ease_milli: second.ease_milli,
                 interval_seconds: second.interval_seconds,
             }),
-            0, 80, 200_000,
-        ).expect("lapse review");
+            0,
+            80,
+            200_000,
+        )
+        .expect("lapse review");
         assert_eq!((lapse.repetitions, lapse.lapses), (0, 1));
         assert_eq!(lapse.interval_seconds, 600);
         assert_eq!(lapse.due_at_epoch, 200_600);

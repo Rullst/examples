@@ -11,8 +11,8 @@ mod review;
 pub use activity::record_activity_result;
 use policy::lock_activity_policy;
 use replay::persist_activity_attempt;
-pub use review::{DueReview, due_reviews, due_reviews_at};
 use review::apply_review_schedule;
+pub use review::{DueReview, due_reviews, due_reviews_at};
 
 pub const SCORE_EVENT_SCHEMA_VERSION: i32 = 2;
 
@@ -58,9 +58,13 @@ impl std::fmt::Display for ScoreError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Forbidden => formatter.write_str("score submission denied"),
-            Self::InvalidIdentity => formatter.write_str("authenticated actor is not a numeric LMS user"),
+            Self::InvalidIdentity => {
+                formatter.write_str("authenticated actor is not a numeric LMS user")
+            }
             Self::InvalidField(field) => write!(formatter, "invalid score field: {field}"),
-            Self::UnsupportedSchemaVersion(version) => write!(formatter, "unsupported score schema version: {version}"),
+            Self::UnsupportedSchemaVersion(version) => {
+                write!(formatter, "unsupported score schema version: {version}")
+            }
             Self::Cache(error) => write!(formatter, "score cache error: {error}"),
             Self::Database(error) => write!(formatter, "score database error: {error}"),
         }
@@ -92,8 +96,8 @@ fn valid_key(value: &str, maximum: usize) -> bool {
 fn leaderboard_cache(context: &UserContext) -> Result<TenantCache, ScoreError> {
     static CACHE: OnceLock<Cache> = OnceLock::new();
     let tenant_id = context.tenant_id().ok_or(ScoreError::Forbidden)?;
-    let tenant_context = rullst::security::TenantContext::try_new(tenant_id)
-        .map_err(|_| ScoreError::Forbidden)?;
+    let tenant_context =
+        rullst::security::TenantContext::try_new(tenant_id).map_err(|_| ScoreError::Forbidden)?;
     Ok(TenantCache::from_context(
         CACHE.get_or_init(Cache::memory).clone(),
         &tenant_context,
@@ -153,23 +157,24 @@ fn validate(
     submission: ScoreSubmission,
 ) -> Result<ValidatedScore, ScoreError> {
     if submission.schema_version != SCORE_EVENT_SCHEMA_VERSION {
-        return Err(ScoreError::UnsupportedSchemaVersion(submission.schema_version));
+        return Err(ScoreError::UnsupportedSchemaVersion(
+            submission.schema_version,
+        ));
     }
     let actor_user_id = context
         .user_id
         .parse::<i32>()
         .map_err(|_| ScoreError::InvalidIdentity)?;
-    RbacGuard::authorize_owner_or_role(
-        context,
-        &submission.subject_user_id.to_string(),
-        "admin",
-    )
-    .map_err(|_| ScoreError::Forbidden)?;
+    RbacGuard::authorize_owner_or_role(context, &submission.subject_user_id.to_string(), "admin")
+        .map_err(|_| ScoreError::Forbidden)?;
 
     if !matches!(submission.origin.as_str(), "quiz" | "activity" | "game") {
         return Err(ScoreError::InvalidField("origin"));
     }
-    if !matches!(submission.activity_kind.as_str(), "quiz" | "exercise" | "game") {
+    if !matches!(
+        submission.activity_kind.as_str(),
+        "quiz" | "exercise" | "game"
+    ) {
         return Err(ScoreError::InvalidField("activity_kind"));
     }
     for (name, value, maximum) in [
@@ -237,9 +242,10 @@ pub async fn leaderboard(
     if course_id <= 0 || !valid_key(season_key, 64) || !(1..=100).contains(&limit) {
         return Err(ScoreError::InvalidField("leaderboard query"));
     }
-    let limit = usize::try_from(limit)
-        .map_err(|_| ScoreError::InvalidField("leaderboard query"))?;
-    school_service::authorize_course(context, course_id).await
+    let limit =
+        usize::try_from(limit).map_err(|_| ScoreError::InvalidField("leaderboard query"))?;
+    school_service::authorize_course(context, course_id)
+        .await
         .map_err(|error| match error {
             school_service::SchoolError::Database(error) => ScoreError::Database(error),
             _ => ScoreError::Forbidden,
@@ -251,13 +257,18 @@ pub async fn leaderboard(
         .await
         .map_err(|error| ScoreError::Cache(error.to_string()))?
         && let Ok(mut entries) = serde_json::from_str::<Vec<LeaderboardEntry>>(&payload)
-            && valid_cached_leaderboard(&entries, course_id, season_key) {
-                entries.truncate(limit);
-                return Ok(entries);
-            }
+        && valid_cached_leaderboard(&entries, course_id, season_key)
+    {
+        entries.truncate(limit);
+        return Ok(entries);
+    }
     let query = match rullst::db::Orm::driver()? {
-        "postgres" => "SELECT * FROM leaderboard_entries WHERE course_id = $1 AND season_key = $2 ORDER BY score DESC, updated_at ASC, user_id ASC LIMIT 100",
-        _ => "SELECT * FROM leaderboard_entries WHERE course_id = ? AND season_key = ? ORDER BY score DESC, updated_at ASC, user_id ASC LIMIT 100",
+        "postgres" => {
+            "SELECT * FROM leaderboard_entries WHERE course_id = $1 AND season_key = $2 ORDER BY score DESC, updated_at ASC, user_id ASC LIMIT 100"
+        }
+        _ => {
+            "SELECT * FROM leaderboard_entries WHERE course_id = ? AND season_key = ? ORDER BY score DESC, updated_at ASC, user_id ASC LIMIT 100"
+        }
     };
     let mut entries = rullst::db::sqlx::query_as::<_, LeaderboardEntry>(query)
         .bind(course_id)
@@ -284,21 +295,28 @@ async fn record_score(
         _ => "SELECT lesson_id FROM activities WHERE id = ?",
     };
     let lesson_id = rullst::db::sqlx::query_scalar::<_, i32>(lesson_sql)
-        .bind(value.activity_id).fetch_optional(rullst::db::Orm::pool()?).await
+        .bind(value.activity_id)
+        .fetch_optional(rullst::db::Orm::pool()?)
+        .await
         .map_err(|error| ScoreError::Database(error.into()))?
         .ok_or(ScoreError::Forbidden)?;
-    let scoped_course = school_service::authorize_lesson(context, lesson_id).await
+    let scoped_course = school_service::authorize_lesson(context, lesson_id)
+        .await
         .map_err(|error| match error {
             school_service::SchoolError::Database(error) => ScoreError::Database(error),
             _ => ScoreError::Forbidden,
         })?;
-    if scoped_course != value.course_id { return Err(ScoreError::Forbidden); }
+    if scoped_course != value.course_id {
+        return Err(ScoreError::Forbidden);
+    }
     let school_id = school_service::authorize_course_enrollment_at(
         context,
         value.subject_user_id,
         value.course_id,
         unix_now()?,
-    ).await.map_err(|error| match error {
+    )
+    .await
+    .map_err(|error| match error {
         school_service::SchoolError::Database(error) => ScoreError::Database(error),
         _ => ScoreError::Forbidden,
     })?;
@@ -308,14 +326,7 @@ async fn record_score(
         .await
         .map_err(|error| ScoreError::Database(error.into()))?;
     lock_activity_policy(&mut transaction, driver, value).await?;
-    if !persist_activity_attempt(
-        &mut transaction,
-        driver,
-        validated.actor_user_id,
-        value,
-    )
-    .await?
-    {
+    if !persist_activity_attempt(&mut transaction, driver, validated.actor_user_id, value).await? {
         transaction
             .commit()
             .await
@@ -327,9 +338,15 @@ async fn record_score(
     }
 
     let event_sql = match driver {
-        "postgres" => "INSERT INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, $11, $12, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
-        "mysql" => "INSERT IGNORE INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-        _ => "INSERT INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+        "postgres" => {
+            "INSERT INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, $11, $12, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
+        }
+        "mysql" => {
+            "INSERT IGNORE INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
+        _ => {
+            "INSERT INTO score_events (idempotency_key, schema_version, origin, actor_user_id, subject_user_id, course_id, activity_id, attempt_key, points, max_score, occurred_at, ruleset_version, evidence_sha256, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
+        }
     };
     let insertion = rullst::db::sqlx::query(event_sql)
         .bind(&value.idempotency_key)
@@ -352,9 +369,15 @@ async fn record_score(
         return Err(ScoreError::InvalidField("score event conflict"));
     }
     let leaderboard_sql = match driver {
-        "postgres" => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = leaderboard_entries.score + EXCLUDED.score, updated_at = CURRENT_TIMESTAMP",
-        "mysql" => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE score = score + VALUES(score), updated_at = CURRENT_TIMESTAMP",
-        _ => "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = leaderboard_entries.score + excluded.score, updated_at = CURRENT_TIMESTAMP",
+        "postgres" => {
+            "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = leaderboard_entries.score + EXCLUDED.score, updated_at = CURRENT_TIMESTAMP"
+        }
+        "mysql" => {
+            "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON DUPLICATE KEY UPDATE score = score + VALUES(score), updated_at = CURRENT_TIMESTAMP"
+        }
+        _ => {
+            "INSERT INTO leaderboard_entries (user_id, course_id, season_key, score, created_at, updated_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT (user_id, course_id, season_key) DO UPDATE SET score = leaderboard_entries.score + excluded.score, updated_at = CURRENT_TIMESTAMP"
+        }
     };
     rullst::db::sqlx::query(leaderboard_sql)
         .bind(value.subject_user_id)
@@ -384,8 +407,12 @@ async fn record_score(
     })
     .to_string();
     let outbox_sql = match driver {
-        "postgres" => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-        _ => "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        "postgres" => {
+            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
+        _ => {
+            "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
     };
     rullst::db::sqlx::query(outbox_sql)
         .bind(school_id)

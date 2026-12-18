@@ -69,18 +69,16 @@ pub async fn auth_middleware(mut request: Request, next: Next) -> Response {
                     }
                 }
             };
-            let seed_context = match UserContext::new(
-                user_id.to_string(),
-                vec!["student".to_string()],
-            )
-            .try_with_tenant_id(resolved_school.tenant_key.clone())
-            {
-                Ok(context) => context,
-                Err(error) => {
-                    eprintln!("Authentication tenant context invalid: {error}");
-                    return StatusCode::FORBIDDEN.into_response();
-                }
-            };
+            let seed_context =
+                match UserContext::new(user_id.to_string(), vec!["student".to_string()])
+                    .try_with_tenant_id(resolved_school.tenant_key.clone())
+                {
+                    Ok(context) => context,
+                    Err(error) => {
+                        eprintln!("Authentication tenant context invalid: {error}");
+                        return StatusCode::FORBIDDEN.into_response();
+                    }
+                };
             let roles = match role_service::active_roles_at(
                 &seed_context,
                 user_id,
@@ -103,15 +101,14 @@ pub async fn auth_middleware(mut request: Request, next: Next) -> Response {
                     return StatusCode::FORBIDDEN.into_response();
                 }
             };
-            let tenant_context = match rullst::security::TenantContext::try_new(
-                resolved_school.tenant_key,
-            ) {
-                Ok(context) => context,
-                Err(error) => {
-                    eprintln!("Authentication tenant extension invalid: {error}");
-                    return StatusCode::FORBIDDEN.into_response();
-                }
-            };
+            let tenant_context =
+                match rullst::security::TenantContext::try_new(resolved_school.tenant_key) {
+                    Ok(context) => context,
+                    Err(error) => {
+                        eprintln!("Authentication tenant extension invalid: {error}");
+                        return StatusCode::FORBIDDEN.into_response();
+                    }
+                };
             request.extensions_mut().insert(user_id);
             request.extensions_mut().insert(context);
             request.extensions_mut().insert(tenant_context);

@@ -2,8 +2,14 @@ use crate::services::school_service;
 use rullst_security::{RbacGuard, UserContext};
 
 pub const EDUCATION_ROLES: [&str; 8] = [
-    "school_owner", "admin", "instructor", "assessor", "moderator", "support",
-    "guardian", "student",
+    "school_owner",
+    "admin",
+    "instructor",
+    "assessor",
+    "moderator",
+    "support",
+    "guardian",
+    "student",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -38,7 +44,9 @@ impl std::fmt::Display for RoleError {
             Self::Forbidden => formatter.write_str("education role access denied"),
             Self::NotFound => formatter.write_str("education role assignment not found"),
             Self::InvalidField(field) => write!(formatter, "invalid education role field: {field}"),
-            Self::IdempotencyConflict => formatter.write_str("role assignment key is bound to another request"),
+            Self::IdempotencyConflict => {
+                formatter.write_str("role assignment key is bound to another request")
+            }
             Self::Database(error) => write!(formatter, "education role database error: {error}"),
         }
     }
@@ -47,19 +55,24 @@ impl std::fmt::Display for RoleError {
 impl std::error::Error for RoleError {}
 
 impl From<rullst_orm::Error> for RoleError {
-    fn from(error: rullst_orm::Error) -> Self { Self::Database(error) }
+    fn from(error: rullst_orm::Error) -> Self {
+        Self::Database(error)
+    }
 }
 
 fn actor_id(context: &UserContext) -> Result<i32, RoleError> {
-    context.user_id.parse::<i32>().map_err(|_| RoleError::Forbidden)
+    context
+        .user_id
+        .parse::<i32>()
+        .map_err(|_| RoleError::Forbidden)
 }
 
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
-        })
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
 }
 
 fn valid_reason(value: &str) -> bool {
@@ -99,40 +112,91 @@ pub async fn grant_role(
     } else if !context.has_role("admin") && !context.has_role("school_owner") {
         return Err(RoleError::Forbidden);
     }
-    let school_id = school_service::authorize_school_membership_at(
-        context,
-        user_id,
-        valid_from_epoch,
-    ).await.map_err(|error| match error {
-        school_service::SchoolError::Database(error) => RoleError::Database(error),
-        _ => RoleError::Forbidden,
-    })?;
+    let school_id =
+        school_service::authorize_school_membership_at(context, user_id, valid_from_epoch)
+            .await
+            .map_err(|error| match error {
+                school_service::SchoolError::Database(error) => RoleError::Database(error),
+                _ => RoleError::Forbidden,
+            })?;
     let pool = rullst::db::Orm::pool()?;
     let driver = rullst::db::Orm::driver()?;
-    let mut transaction = pool.begin().await.map_err(|error| RoleError::Database(error.into()))?;
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| RoleError::Database(error.into()))?;
     let replay_sql = match driver {
-        "postgres" => "SELECT school_id, user_id, role, granted_by, valid_from_epoch, expires_at_epoch, reason FROM role_assignments WHERE assignment_key = $1",
-        _ => "SELECT school_id, user_id, role, granted_by, valid_from_epoch, expires_at_epoch, reason FROM role_assignments WHERE assignment_key = ?",
+        "postgres" => {
+            "SELECT school_id, user_id, role, granted_by, valid_from_epoch, expires_at_epoch, reason FROM role_assignments WHERE assignment_key = $1"
+        }
+        _ => {
+            "SELECT school_id, user_id, role, granted_by, valid_from_epoch, expires_at_epoch, reason FROM role_assignments WHERE assignment_key = ?"
+        }
     };
-    if let Some(existing) = rullst::db::sqlx::query_as::<_, (i32, i32, String, i32, i64, i64, String)>(replay_sql)
-        .bind(assignment_key).fetch_optional(&mut *transaction).await
-        .map_err(|error| RoleError::Database(error.into()))?
+    if let Some(existing) =
+        rullst::db::sqlx::query_as::<_, (i32, i32, String, i32, i64, i64, String)>(replay_sql)
+            .bind(assignment_key)
+            .fetch_optional(&mut *transaction)
+            .await
+            .map_err(|error| RoleError::Database(error.into()))?
     {
-        if existing != (school_id, user_id, role.to_string(), actor, valid_from_epoch, expires_at_epoch, reason.to_string()) {
+        if existing
+            != (
+                school_id,
+                user_id,
+                role.to_string(),
+                actor,
+                valid_from_epoch,
+                expires_at_epoch,
+                reason.to_string(),
+            )
+        {
             return Err(RoleError::IdempotencyConflict);
         }
-        transaction.commit().await.map_err(|error| RoleError::Database(error.into()))?;
-        return Ok(RoleAssignmentReceipt { assignment_key: assignment_key.to_string(), user_id, role: role.to_string(), expires_at_epoch, applied: false });
+        transaction
+            .commit()
+            .await
+            .map_err(|error| RoleError::Database(error.into()))?;
+        return Ok(RoleAssignmentReceipt {
+            assignment_key: assignment_key.to_string(),
+            user_id,
+            role: role.to_string(),
+            expires_at_epoch,
+            applied: false,
+        });
     }
     let insert_sql = match driver {
-        "postgres" => "INSERT INTO role_assignments (assignment_key, school_id, user_id, role, granted_by, valid_from_epoch, expires_at_epoch, status, reason, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-        _ => "INSERT INTO role_assignments (assignment_key, school_id, user_id, role, granted_by, valid_from_epoch, expires_at_epoch, status, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+        "postgres" => {
+            "INSERT INTO role_assignments (assignment_key, school_id, user_id, role, granted_by, valid_from_epoch, expires_at_epoch, status, reason, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
+        _ => {
+            "INSERT INTO role_assignments (assignment_key, school_id, user_id, role, granted_by, valid_from_epoch, expires_at_epoch, status, reason, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
     };
-    rullst::db::sqlx::query(insert_sql).bind(assignment_key).bind(school_id).bind(user_id).bind(role)
-        .bind(actor).bind(valid_from_epoch).bind(expires_at_epoch).bind("active").bind(reason)
-        .execute(&mut *transaction).await.map_err(|error| RoleError::Database(error.into()))?;
-    transaction.commit().await.map_err(|error| RoleError::Database(error.into()))?;
-    Ok(RoleAssignmentReceipt { assignment_key: assignment_key.to_string(), user_id, role: role.to_string(), expires_at_epoch, applied: true })
+    rullst::db::sqlx::query(insert_sql)
+        .bind(assignment_key)
+        .bind(school_id)
+        .bind(user_id)
+        .bind(role)
+        .bind(actor)
+        .bind(valid_from_epoch)
+        .bind(expires_at_epoch)
+        .bind("active")
+        .bind(reason)
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| RoleError::Database(error.into()))?;
+    transaction
+        .commit()
+        .await
+        .map_err(|error| RoleError::Database(error.into()))?;
+    Ok(RoleAssignmentReceipt {
+        assignment_key: assignment_key.to_string(),
+        user_id,
+        role: role.to_string(),
+        expires_at_epoch,
+        applied: true,
+    })
 }
 
 pub async fn active_roles_at(
@@ -140,30 +204,48 @@ pub async fn active_roles_at(
     user_id: i32,
     observed_at_epoch: i64,
 ) -> Result<Vec<String>, RoleError> {
-    if user_id <= 0 || observed_at_epoch <= 0 { return Err(RoleError::InvalidField("role query")); }
+    if user_id <= 0 || observed_at_epoch <= 0 {
+        return Err(RoleError::InvalidField("role query"));
+    }
     RbacGuard::authorize_owner_or_role(context, &user_id.to_string(), "admin")
         .map_err(|_| RoleError::Forbidden)?;
-    let school_id = school_service::authorize_school_membership_at(
-        context,
-        user_id,
-        observed_at_epoch,
-    ).await.map_err(|error| match error {
-        school_service::SchoolError::Database(error) => RoleError::Database(error),
-        _ => RoleError::Forbidden,
-    })?;
+    let school_id =
+        school_service::authorize_school_membership_at(context, user_id, observed_at_epoch)
+            .await
+            .map_err(|error| match error {
+                school_service::SchoolError::Database(error) => RoleError::Database(error),
+                _ => RoleError::Forbidden,
+            })?;
     let driver = rullst::db::Orm::driver()?;
     let sql = match driver {
-        "postgres" => "SELECT DISTINCT role FROM role_assignments WHERE school_id = $1 AND user_id = $2 AND status = $3 AND valid_from_epoch <= $4 AND (expires_at_epoch = 0 OR expires_at_epoch > $5) ORDER BY role ASC",
-        _ => "SELECT DISTINCT role FROM role_assignments WHERE school_id = ? AND user_id = ? AND status = ? AND valid_from_epoch <= ? AND (expires_at_epoch = 0 OR expires_at_epoch > ?) ORDER BY role ASC",
+        "postgres" => {
+            "SELECT DISTINCT role FROM role_assignments WHERE school_id = $1 AND user_id = $2 AND status = $3 AND valid_from_epoch <= $4 AND (expires_at_epoch = 0 OR expires_at_epoch > $5) ORDER BY role ASC"
+        }
+        _ => {
+            "SELECT DISTINCT role FROM role_assignments WHERE school_id = ? AND user_id = ? AND status = ? AND valid_from_epoch <= ? AND (expires_at_epoch = 0 OR expires_at_epoch > ?) ORDER BY role ASC"
+        }
     };
-    let roles = rullst::db::sqlx::query_scalar::<_, String>(sql).bind(school_id).bind(user_id).bind("active")
-        .bind(observed_at_epoch).bind(observed_at_epoch)
-        .fetch_all(rullst::db::Orm::pool()?).await
+    let roles = rullst::db::sqlx::query_scalar::<_, String>(sql)
+        .bind(school_id)
+        .bind(user_id)
+        .bind("active")
+        .bind(observed_at_epoch)
+        .bind(observed_at_epoch)
+        .fetch_all(rullst::db::Orm::pool()?)
+        .await
         .map_err(|error| RoleError::Database(error.into()))?;
-    if roles.len() > EDUCATION_ROLES.len() || roles.iter().any(|role| !EDUCATION_ROLES.contains(&role.as_str())) {
+    if roles.len() > EDUCATION_ROLES.len()
+        || roles
+            .iter()
+            .any(|role| !EDUCATION_ROLES.contains(&role.as_str()))
+    {
         return Err(RoleError::InvalidField("stored role"));
     }
-    Ok(if roles.is_empty() { vec!["student".to_string()] } else { roles })
+    Ok(if roles.is_empty() {
+        vec!["student".to_string()]
+    } else {
+        roles
+    })
 }
 
 pub async fn revoke_role_at(
@@ -184,22 +266,47 @@ pub async fn revoke_role_at(
     }
     let pool = rullst::db::Orm::pool()?;
     let driver = rullst::db::Orm::driver()?;
-    let school_id = school_service::context_school_id(context).await.map_err(|error| match error {
-        school_service::SchoolError::Database(error) => RoleError::Database(error),
-        _ => RoleError::Forbidden,
-    })?;
-    let mut transaction = pool.begin().await.map_err(|error| RoleError::Database(error.into()))?;
+    let school_id =
+        school_service::context_school_id(context)
+            .await
+            .map_err(|error| match error {
+                school_service::SchoolError::Database(error) => RoleError::Database(error),
+                _ => RoleError::Forbidden,
+            })?;
+    let mut transaction = pool
+        .begin()
+        .await
+        .map_err(|error| RoleError::Database(error.into()))?;
     let fetch_sql = match driver {
-        "postgres" => "SELECT user_id, role, status, revocation_key, revoked_by, revocation_reason FROM role_assignments WHERE assignment_key = $1 AND school_id = $2",
-        _ => "SELECT user_id, role, status, revocation_key, revoked_by, revocation_reason FROM role_assignments WHERE assignment_key = ? AND school_id = ?",
+        "postgres" => {
+            "SELECT user_id, role, status, revocation_key, revoked_by, revocation_reason FROM role_assignments WHERE assignment_key = $1 AND school_id = $2"
+        }
+        _ => {
+            "SELECT user_id, role, status, revocation_key, revoked_by, revocation_reason FROM role_assignments WHERE assignment_key = ? AND school_id = ?"
+        }
     };
-    let row = rullst::db::sqlx::query_as::<_, (i32, String, String, Option<String>, Option<i32>, Option<String>)>(fetch_sql)
-        .bind(assignment_key).bind(school_id).fetch_optional(&mut *transaction).await
-        .map_err(|error| RoleError::Database(error.into()))?
-        .ok_or(RoleError::NotFound)?;
+    let row = rullst::db::sqlx::query_as::<
+        _,
+        (
+            i32,
+            String,
+            String,
+            Option<String>,
+            Option<i32>,
+            Option<String>,
+        ),
+    >(fetch_sql)
+    .bind(assignment_key)
+    .bind(school_id)
+    .fetch_optional(&mut *transaction)
+    .await
+    .map_err(|error| RoleError::Database(error.into()))?
+    .ok_or(RoleError::NotFound)?;
     let privileged = matches!(row.1.as_str(), "school_owner" | "admin");
     if privileged {
-        if !context.has_role("school_owner") || actor == row.0 { return Err(RoleError::Forbidden); }
+        if !context.has_role("school_owner") || actor == row.0 {
+            return Err(RoleError::Forbidden);
+        }
     } else if !context.has_role("admin") && !context.has_role("school_owner") {
         return Err(RoleError::Forbidden);
     }
@@ -210,27 +317,66 @@ pub async fn revoke_role_at(
         {
             return Err(RoleError::IdempotencyConflict);
         }
-        transaction.commit().await.map_err(|error| RoleError::Database(error.into()))?;
-        return Ok(RoleRevocationReceipt { assignment_key: assignment_key.to_string(), revocation_key: revocation_key.to_string(), revoked_by: actor, applied: false });
+        transaction
+            .commit()
+            .await
+            .map_err(|error| RoleError::Database(error.into()))?;
+        return Ok(RoleRevocationReceipt {
+            assignment_key: assignment_key.to_string(),
+            revocation_key: revocation_key.to_string(),
+            revoked_by: actor,
+            applied: false,
+        });
     }
-    if row.2 != "active" { return Err(RoleError::IdempotencyConflict); }
+    if row.2 != "active" {
+        return Err(RoleError::IdempotencyConflict);
+    }
     let duplicate_sql = match driver {
         "postgres" => "SELECT assignment_key FROM role_assignments WHERE revocation_key = $1",
         _ => "SELECT assignment_key FROM role_assignments WHERE revocation_key = ?",
     };
     if let Some(existing) = rullst::db::sqlx::query_scalar::<_, String>(duplicate_sql)
-        .bind(revocation_key).fetch_optional(&mut *transaction).await
+        .bind(revocation_key)
+        .fetch_optional(&mut *transaction)
+        .await
         .map_err(|error| RoleError::Database(error.into()))?
-        && existing != assignment_key { return Err(RoleError::IdempotencyConflict); }
+        && existing != assignment_key
+    {
+        return Err(RoleError::IdempotencyConflict);
+    }
     let update_sql = match driver {
-        "postgres" => "UPDATE role_assignments SET status = $1, revocation_key = $2, revoked_by = $3, revoked_at_epoch = $4, revocation_reason = $5, updated_at = CURRENT_TIMESTAMP WHERE assignment_key = $6 AND school_id = $7 AND status = $8",
-        _ => "UPDATE role_assignments SET status = ?, revocation_key = ?, revoked_by = ?, revoked_at_epoch = ?, revocation_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE assignment_key = ? AND school_id = ? AND status = ?",
+        "postgres" => {
+            "UPDATE role_assignments SET status = $1, revocation_key = $2, revoked_by = $3, revoked_at_epoch = $4, revocation_reason = $5, updated_at = CURRENT_TIMESTAMP WHERE assignment_key = $6 AND school_id = $7 AND status = $8"
+        }
+        _ => {
+            "UPDATE role_assignments SET status = ?, revocation_key = ?, revoked_by = ?, revoked_at_epoch = ?, revocation_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE assignment_key = ? AND school_id = ? AND status = ?"
+        }
     };
-    let changed = rullst::db::sqlx::query(update_sql).bind("revoked").bind(revocation_key)
-        .bind(actor).bind(observed_at_epoch).bind(reason).bind(assignment_key).bind(school_id).bind("active")
-        .execute(&mut *transaction).await.map_err(|error| RoleError::Database(error.into()))?
-        .rows_affected() == 1;
-    if !changed { return Err(RoleError::IdempotencyConflict); }
-    transaction.commit().await.map_err(|error| RoleError::Database(error.into()))?;
-    Ok(RoleRevocationReceipt { assignment_key: assignment_key.to_string(), revocation_key: revocation_key.to_string(), revoked_by: actor, applied: true })
+    let changed = rullst::db::sqlx::query(update_sql)
+        .bind("revoked")
+        .bind(revocation_key)
+        .bind(actor)
+        .bind(observed_at_epoch)
+        .bind(reason)
+        .bind(assignment_key)
+        .bind(school_id)
+        .bind("active")
+        .execute(&mut *transaction)
+        .await
+        .map_err(|error| RoleError::Database(error.into()))?
+        .rows_affected()
+        == 1;
+    if !changed {
+        return Err(RoleError::IdempotencyConflict);
+    }
+    transaction
+        .commit()
+        .await
+        .map_err(|error| RoleError::Database(error.into()))?;
+    Ok(RoleRevocationReceipt {
+        assignment_key: assignment_key.to_string(),
+        revocation_key: revocation_key.to_string(),
+        revoked_by: actor,
+        applied: true,
+    })
 }

@@ -1,4 +1,4 @@
-// blueprints/lms/src/pages/apps.rs - Rullst Omni Multi-Platform Showcase & Browser Guide
+// blueprints/lms/src/pages/apps.rs - Install-as-web-app page, browser guide and mobile preview
 use axum::response::{Html, IntoResponse};
 use rullst::html;
 
@@ -8,7 +8,7 @@ pub async fn apps_page() -> impl IntoResponse {
             <head>
                 <meta charset="UTF-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
-                <title>"Rullst Omni - Universal Multiplatform Applications"</title>
+                <title>"Install Rullst LMS as a web app"</title>
                 <link rel="manifest" href="/manifest.webmanifest" />
                 <meta name="theme-color" content="#080b11" />
                 <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/Rullst/Rullst/main/Rullst.png" />
@@ -43,16 +43,6 @@ pub async fn apps_page() -> impl IntoResponse {
                         color: #f8fafc;
                         font-weight: 800;
                         font-size: 1.25rem;
-                    }
-                    .brand-badge {
-                        background: rgba(16, 185, 129, 0.15);
-                        color: #34d399;
-                        border: 1px solid rgba(16, 185, 129, 0.3);
-                        font-size: 0.75rem;
-                        font-weight: 700;
-                        padding: 0.2rem 0.5rem;
-                        border-radius: 9999px;
-                        text-transform: uppercase;
                     }
                     .back-link {
                         color: #94a3b8;
@@ -182,23 +172,6 @@ pub async fn apps_page() -> impl IntoResponse {
                         align-items: center;
                         margin-bottom: 1rem;
                     }
-                    .badge {
-                        font-size: 0.75rem;
-                        font-weight: 700;
-                        text-transform: uppercase;
-                        padding: 0.25rem 0.6rem;
-                        border-radius: 0.375rem;
-                    }
-                    .badge-desktop {
-                        background: rgba(56, 189, 248, 0.15);
-                        color: #38bdf8;
-                        border: 1px solid rgba(56, 189, 248, 0.3);
-                    }
-                    .badge-mobile {
-                        background: rgba(16, 185, 129, 0.15);
-                        color: #34d399;
-                        border: 1px solid rgba(16, 185, 129, 0.3);
-                    }
                     .card h2 {
                         font-size: 1.35rem;
                         color: #f8fafc;
@@ -208,40 +181,6 @@ pub async fn apps_page() -> impl IntoResponse {
                         color: #94a3b8;
                         font-size: 0.95rem;
                         margin-bottom: 1.25rem;
-                    }
-                    .code-block {
-                        background: #060910;
-                        border: 1px solid #1e293b;
-                        border-radius: 0.5rem;
-                        padding: 1rem;
-                        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-                        font-size: 0.85rem;
-                        color: #38bdf8;
-                        white-space: pre-wrap;
-                        margin-bottom: 1.25rem;
-                    }
-                    .downloads-row {
-                        display: flex;
-                        gap: 0.75rem;
-                        flex-wrap: wrap;
-                    }
-                    .download-btn {
-                        background: #1e293b;
-                        border: 1px solid #334155;
-                        color: #f8fafc;
-                        padding: 0.6rem 1rem;
-                        border-radius: 0.5rem;
-                        font-size: 0.85rem;
-                        font-weight: 600;
-                        text-decoration: none;
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 0.4rem;
-                        transition: background 0.15s, border-color 0.15s;
-                    }
-                    .download-btn:hover {
-                        background: #334155;
-                        border-color: #38bdf8;
                     }
                     /* Browser guide card */
                     .browser-guide-card {
@@ -429,15 +368,14 @@ pub async fn apps_page() -> impl IntoResponse {
                         <a href="/" class="brand">
                             <span style="font-size:1.5rem">"⚡"</span>
                             <span>"Rullst LMS"</span>
-                            <span class="brand-badge">"Rullst Omni"</span>
                         </a>
                         <a href="/" class="back-link">"← Back to Course Catalog"</a>
                     </header>
 
                     <section class="hero">
-                        <h1>"One Rust Codebase. Every Platform."</h1>
+                        <h1>"Install Rullst LMS as a web app"</h1>
                         <p>
-                            "Experience the full power of the Rullst Framework. Rullst eliminates frontend rewrite silos by packaging your responsive web application directly into native Desktop and Mobile executables with Tauri and strict zero-trust security."
+                            "Rullst LMS is a Progressive Web App: supported browsers can install it on a desktop or phone, where it opens in its own window and runs the same server-rendered pages as the website."
                         </p>
                         <div class="pwa-banner">
                             <div class="pwa-info">
@@ -457,86 +395,18 @@ pub async fn apps_page() -> impl IntoResponse {
 
                     <div class="grid">
                         <main>
-                            
                             <div class="card">
-                                <div class="card-header">
-                                    <span class="badge badge-desktop">"🖥️ Desktop Target"</span>
-                                    <span style="font-size:0.75rem;color:#10b981;font-weight:700">"Tauri 2.0 Engine"</span>
-                                </div>
-                                <h2>"Standalone Native Desktop Binary"</h2>
+                                <h2>"What the installed app does"</h2>
                                 <p>
-                                    "Compiles a lightweight native executable (~5 MB) for Windows, macOS, and Linux using the system webview (WebView2 on Windows, WebKit on macOS/Linux) with zero Electron memory bloat."
+                                    "It opens the course catalog at "<code>"/"</code>" in a standalone window, using the manifest at "<code>"/manifest.webmanifest"</code>". Every page, sign-in and lesson is served by the Rullst server, which keeps authorization, sessions and data."
                                 </p>
-                                <div class="code-block">
-                                    "# 1. Scaffold Omni desktop packaging:
-"
-                                    "cargo rullst make:omni --platform desktop
-
-"
-                                    "# 2. Run the desktop application locally:
-"
-                                    "cargo rullst omni desktop"
-                                </div>
-                                <div class="downloads-row">
-                                    <a href="https://github.com/Rullst/examples/releases/download/v1.0.0/Rullst.LMS_1.0.0_x64-setup.exe" target="_blank" class="download-btn">
-                                        "🪟 Windows (.exe)"
-                                    </a>
-                                    <a href="https://github.com/Rullst/examples/releases/download/v1.0.0/Rullst.LMS_1.0.0_aarch64.dmg" target="_blank" class="download-btn">
-                                        "🍏 macOS (.dmg)"
-                                    </a>
-                                    <a href="https://github.com/Rullst/examples/releases/download/v1.0.0/Rullst.LMS_1.0.0_amd64.AppImage" target="_blank" class="download-btn">
-                                        "🐧 Linux (.AppImage)"
-                                    </a>
-                                </div>
-                            </div>
-
-                            
-                            <div class="card">
-                                <div class="card-header">
-                                    <span class="badge badge-mobile">"📱 Mobile Target"</span>
-                                    <span style="font-size:0.75rem;color:#38bdf8;font-weight:700">"Android & iOS"</span>
-                                </div>
-                                <h2>"Native Mobile Application Package"</h2>
                                 <p>
-                                    "Packages the responsive LMS interface into native Android APK and iOS shells with cryptographic origin pinning, hardware-accelerated rendering, and offline fallback."
-                                </p>
-                                <div class="code-block">
-                                    "# 1. Scaffold mobile project:
-"
-                                    "cargo rullst make:omni --platform android --identifier dev.rullst.lms
-
-"
-                                    "# 2. Run in Android emulator:
-"
-                                    "cargo rullst omni android"
-                                </div>
-                                <div class="downloads-row">
-                                    <a href="https://github.com/Rullst/examples/releases/download/v1.0.0/Rullst.LMS_1.0.0.apk" target="_blank" class="download-btn">
-                                        "🤖 Download Android APK"
-                                    </a>
-                                    <a href="https://github.com/Rullst/examples/releases/download/v1.0.0/Rullst.LMS_1.0.0_iOS_Xcode.zip" target="_blank" class="download-btn">
-                                        "📱 iOS (Xcode Project .zip)"
-                                    </a>
-                                </div>
-                                <div style="margin-top:1.25rem;padding:0.875rem 1rem;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:0.5rem;display:flex;gap:0.75rem;align-items:flex-start">
-                                    <span style="font-size:1.2rem;line-height:1">"💡"</span>
-                                    <p style="font-size:0.825rem;color:#cbd5e1;margin-bottom:0;line-height:1.5">
-                                        <strong style="color:#38bdf8">"iOS Developer Notice: "</strong>
-                                        "The '📱 iOS (Xcode Project .zip)' button downloads the full native Apple Xcode project. Any developer or Mac user can unzip it, open Rullst LMS.xcodeproj directly in Xcode, and run it on their iPhone/iPad in developer mode or archive it for the App Store!"
-                                    </p>
-                                </div>
-                            </div>
-
-                            
-                            <div class="card" style="border-color:#334155;background:#090d16">
-                                <h2 style="font-size:1.1rem;color:#38bdf8;margin-bottom:0.5rem">"🏛️ The Rullst Web-First Invariant"</h2>
-                                <p style="font-size:0.875rem;margin-bottom:0;color:#94a3b8">
-                                    "The Rullst server remains the single source of truth for business rules, authorization, session encryption, and data integrity. Native Omni shells bring system integration and push notifications without delegating trust to untrusted client code."
+                                    "Offline assets are optional: "<a href="/cookies" style="color:#38bdf8">"Cookies & privacy choices"</a>" can register a service worker that caches public static files only. Pages and account data are never cached."
                                 </p>
                             </div>
                         </main>
 
-                        
+
                         <aside class="sim-wrapper">
                             <div class="sim-title">"📱 Live Mobile Simulator"</div>
                             <div class="sim-subtitle">"Previewing responsive view in real-time"</div>
@@ -571,7 +441,7 @@ pub async fn apps_page() -> impl IntoResponse {
                     </div>
                 </div>
 
-                
+
                 <div id="pwa-modal" class="modal-backdrop" style="display:none" onclick="closeModal(event)">
                     <div class="modal-card" onclick="event.stopPropagation()">
                         <div class="modal-header">
@@ -644,7 +514,7 @@ pub async fn apps_page() -> impl IntoResponse {
                             </div>
                             <div class="guide-step">
                                 <strong>"Desktop (Windows/Mac):"</strong>
-                                <p>"Firefox Desktop lacks native PWA window support. Please use Brave, Chrome, Edge, or download the native .exe installer!"</p>
+                                <p>"Firefox Desktop may not offer an install option. Use Brave, Chrome, Edge or Safari, or keep using the LMS in a Firefox tab."</p>
                             </div>
                         </div>
                     </div>
@@ -713,4 +583,27 @@ pub async fn apps_page() -> impl IntoResponse {
             </body>
         </html>
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apps_page;
+    use axum::response::IntoResponse;
+
+    #[tokio::test]
+    async fn install_page_offers_the_web_app_without_native_packages() {
+        let response = apps_page().await.into_response();
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let page = String::from_utf8(body.to_vec()).unwrap();
+        assert!(page.contains("id=\"pwa-install-btn\""));
+        assert!(page.contains("id=\"pwa-modal\""));
+        assert!(page.contains("id=\"sim-frame\""));
+        assert!(page.contains("/manifest.webmanifest"));
+        for removed in ["Omni", "omni", "Tauri", "releases/download", ".apk", ".exe"] {
+            assert!(!page.contains(removed), "{removed}");
+        }
+    }
 }

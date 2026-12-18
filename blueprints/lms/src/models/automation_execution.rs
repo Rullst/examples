@@ -19,18 +19,58 @@ pub struct AutomationExecution {
 }
 
 impl NexusModel for AutomationExecution {
-    fn nexus_table() -> &'static str { "automation_executions" }
-    fn nexus_label() -> &'static str { "Automation Executions" }
-    fn nexus_icon() -> &'static str { "🧭" }
+    fn nexus_table() -> &'static str {
+        "automation_executions"
+    }
+    fn nexus_label() -> &'static str {
+        "Automation Executions"
+    }
+    fn nexus_icon() -> &'static str {
+        "🧭"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
-            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
+            FieldMeta::new(
+                "school_id",
+                "School",
+                FieldKind::ForeignKey {
+                    table: "schools",
+                    label_col: "name",
+                },
+            )
+            .readonly(),
             FieldMeta::new("execution_key", "Execution Key", FieldKind::Text).readonly(),
-            FieldMeta::new("rule_id", "Rule", FieldKind::ForeignKey { table: "automation_rules", label_col: "name" }).readonly(),
+            FieldMeta::new(
+                "rule_id",
+                "Rule",
+                FieldKind::ForeignKey {
+                    table: "automation_rules",
+                    label_col: "name",
+                },
+            )
+            .readonly(),
             FieldMeta::new("source_event_key", "Source Event", FieldKind::Text).readonly(),
-            FieldMeta::new("actor_user_id", "Recorded Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
-            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new(
+                "actor_user_id",
+                "Recorded Actor",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
+            FieldMeta::new(
+                "subject_user_id",
+                "Learner",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
             FieldMeta::new("action_kind", "Action", FieldKind::Text).readonly(),
             FieldMeta::new("outcome", "Outcome", FieldKind::Text).readonly(),
         ]

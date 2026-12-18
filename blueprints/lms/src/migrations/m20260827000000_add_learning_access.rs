@@ -1,6 +1,6 @@
-use rullst::db::{Orm, sqlx};
 use rullst::db::async_trait;
 use rullst::db::schema::{Migration, Schema};
+use rullst::db::{Orm, sqlx};
 
 pub struct MigrationImpl;
 
@@ -19,7 +19,8 @@ impl Migration for MigrationImpl {
             table.string("oauth_provider").nullable();
             table.string("oauth_id").nullable();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("enrollments", |table| {
             table.id();
@@ -27,7 +28,8 @@ impl Migration for MigrationImpl {
             table.integer("course_id").not_null();
             table.string("status").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("lesson_progress", |table| {
             table.id();
@@ -36,7 +38,8 @@ impl Migration for MigrationImpl {
             table.integer("progress_percent").not_null();
             table.integer("completed").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("lesson_progress_events", |table| {
             table.id();
@@ -49,7 +52,8 @@ impl Migration for MigrationImpl {
             table.string("event_kind").not_null();
             table.string("reason").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         let pool = Orm::pool()?;
         for statement in [
@@ -61,7 +65,9 @@ impl Migration for MigrationImpl {
             "CREATE UNIQUE INDEX lesson_progress_events_key_unique ON lesson_progress_events(event_key)",
             "CREATE INDEX lesson_progress_events_subject_idx ON lesson_progress_events(subject_user_id, lesson_id, created_at)",
         ] {
-            sqlx::query(sqlx::AssertSqlSafe(statement)).execute(pool).await?;
+            sqlx::query(sqlx::AssertSqlSafe(statement))
+                .execute(pool)
+                .await?;
         }
         Ok(())
     }

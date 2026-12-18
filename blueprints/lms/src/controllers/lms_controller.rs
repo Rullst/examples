@@ -189,7 +189,9 @@ pub async fn show_course(
 }
 
 pub async fn favicon_handler() -> impl IntoResponse {
-    rullst::response::Redirect::temporary("https://raw.githubusercontent.com/Rullst/Rullst/main/Rullst.png")
+    rullst::response::Redirect::temporary(
+        "https://raw.githubusercontent.com/Rullst/Rullst/main/Rullst.png",
+    )
 }
 
 #[cfg(test)]

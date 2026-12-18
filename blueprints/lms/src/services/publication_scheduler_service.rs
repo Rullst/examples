@@ -1,6 +1,4 @@
-use crate::services::publication_service::{
-    PublicationError, review_version_at,
-};
+use crate::services::publication_service::{PublicationError, review_version_at};
 use crate::services::scheduler_lease_service::{
     SchedulerLeaseError, acquire_at, release, renew_at,
 };
@@ -34,11 +32,17 @@ impl std::fmt::Display for PublicationSchedulerError {
             Self::InvalidPolicy => formatter.write_str("publication scheduler policy is invalid"),
             Self::Forbidden => formatter.write_str("publication scheduler access denied"),
             Self::Clock => formatter.write_str("system clock is before the Unix epoch"),
-            Self::NoRuntime => formatter.write_str("publication scheduler requires a Tokio runtime"),
+            Self::NoRuntime => {
+                formatter.write_str("publication scheduler requires a Tokio runtime")
+            }
             Self::LeaseLost => formatter.write_str("publication scheduler lost its exact lease"),
             Self::Lease(error) => write!(formatter, "publication scheduler lease error: {error}"),
-            Self::Publication(error) => write!(formatter, "publication scheduler activation error: {error}"),
-            Self::Database(error) => write!(formatter, "publication scheduler database error: {error}"),
+            Self::Publication(error) => {
+                write!(formatter, "publication scheduler activation error: {error}")
+            }
+            Self::Database(error) => {
+                write!(formatter, "publication scheduler database error: {error}")
+            }
             Self::Task(error) => write!(formatter, "publication scheduler task failed: {error}"),
         }
     }
@@ -47,15 +51,21 @@ impl std::fmt::Display for PublicationSchedulerError {
 impl std::error::Error for PublicationSchedulerError {}
 
 impl From<SchedulerLeaseError> for PublicationSchedulerError {
-    fn from(error: SchedulerLeaseError) -> Self { Self::Lease(error) }
+    fn from(error: SchedulerLeaseError) -> Self {
+        Self::Lease(error)
+    }
 }
 
 impl From<PublicationError> for PublicationSchedulerError {
-    fn from(error: PublicationError) -> Self { Self::Publication(error) }
+    fn from(error: PublicationError) -> Self {
+        Self::Publication(error)
+    }
 }
 
 impl From<rullst_orm::Error> for PublicationSchedulerError {
-    fn from(error: rullst_orm::Error) -> Self { Self::Database(error) }
+    fn from(error: rullst_orm::Error) -> Self {
+        Self::Database(error)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -92,9 +102,9 @@ pub struct PublicationSchedulerMetrics {
 
 pub struct PublicationSchedulerHandle {
     shutdown: tokio::sync::watch::Sender<bool>,
-    task: Option<tokio::task::JoinHandle<
-        Result<PublicationSchedulerMetrics, PublicationSchedulerError>,
-    >>,
+    task: Option<
+        tokio::task::JoinHandle<Result<PublicationSchedulerMetrics, PublicationSchedulerError>>,
+    >,
 }
 
 impl PublicationSchedulerHandle {
@@ -156,9 +166,10 @@ async fn run_loop(
                 metrics.leadership_acquired = metrics.leadership_acquired.saturating_add(1);
                 metrics.activated = metrics
                     .activated
-                    .checked_add(u64::try_from(activated).map_err(|_| {
-                        PublicationSchedulerError::InvalidPolicy
-                    })?)
+                    .checked_add(
+                        u64::try_from(activated)
+                            .map_err(|_| PublicationSchedulerError::InvalidPolicy)?,
+                    )
                     .ok_or(PublicationSchedulerError::InvalidPolicy)?;
                 if activated == 0 {
                     metrics.empty_cycles = metrics.empty_cycles.saturating_add(1);
@@ -197,14 +208,7 @@ pub async fn run_cycle_at(
     lease_token: &str,
     now_epoch_seconds: i64,
 ) -> Result<PublicationSchedulerOutcome, PublicationSchedulerError> {
-    run_cycle_internal(
-        context,
-        config,
-        lease_token,
-        now_epoch_seconds,
-        false,
-    )
-    .await
+    run_cycle_internal(context, config, lease_token, now_epoch_seconds, false).await
 }
 
 async fn run_cycle_internal(
@@ -219,11 +223,15 @@ async fn run_cycle_internal(
     if !valid_key(lease_token, 128) || now_epoch_seconds <= 0 {
         return Err(PublicationSchedulerError::InvalidPolicy);
     }
-    let school_id = school_service::context_school_id(context).await
-        .map_err(|error| match error {
-            school_service::SchoolError::Database(error) => PublicationSchedulerError::Database(error),
-            _ => PublicationSchedulerError::Forbidden,
-        })?;
+    let school_id =
+        school_service::context_school_id(context)
+            .await
+            .map_err(|error| match error {
+                school_service::SchoolError::Database(error) => {
+                    PublicationSchedulerError::Database(error)
+                }
+                _ => PublicationSchedulerError::Forbidden,
+            })?;
     if !acquire_at(
         PUBLICATION_LEASE_KEY,
         &config.holder_id,
@@ -264,8 +272,12 @@ async fn activate_due_versions(
 ) -> Result<usize, PublicationSchedulerError> {
     let driver = rullst::db::Orm::driver()?;
     let due_sql = match driver {
-        "postgres" => "SELECT cv.id FROM course_versions cv INNER JOIN course_school_scopes css ON css.course_id = cv.course_id WHERE css.school_id = $1 AND cv.status = $2 AND cv.scheduled_at_epoch > 0 AND cv.scheduled_at_epoch <= $3 ORDER BY cv.scheduled_at_epoch, cv.id LIMIT $4",
-        _ => "SELECT cv.id FROM course_versions cv INNER JOIN course_school_scopes css ON css.course_id = cv.course_id WHERE css.school_id = ? AND cv.status = ? AND cv.scheduled_at_epoch > 0 AND cv.scheduled_at_epoch <= ? ORDER BY cv.scheduled_at_epoch, cv.id LIMIT ?",
+        "postgres" => {
+            "SELECT cv.id FROM course_versions cv INNER JOIN course_school_scopes css ON css.course_id = cv.course_id WHERE css.school_id = $1 AND cv.status = $2 AND cv.scheduled_at_epoch > 0 AND cv.scheduled_at_epoch <= $3 ORDER BY cv.scheduled_at_epoch, cv.id LIMIT $4"
+        }
+        _ => {
+            "SELECT cv.id FROM course_versions cv INNER JOIN course_school_scopes css ON css.course_id = cv.course_id WHERE css.school_id = ? AND cv.status = ? AND cv.scheduled_at_epoch > 0 AND cv.scheduled_at_epoch <= ? ORDER BY cv.scheduled_at_epoch, cv.id LIMIT ?"
+        }
     };
     let due_ids = rullst::db::sqlx::query_scalar::<_, i32>(due_sql)
         .bind(school_id)
@@ -277,7 +289,11 @@ async fn activate_due_versions(
         .map_err(|error| PublicationSchedulerError::Database(error.into()))?;
     let mut activated = 0_usize;
     for version_id in due_ids {
-        let activation_epoch = if live_clock { unix_now()? } else { observed_at_epoch };
+        let activation_epoch = if live_clock {
+            unix_now()?
+        } else {
+            observed_at_epoch
+        };
         if !renew_at(
             PUBLICATION_LEASE_KEY,
             &config.holder_id,
@@ -301,7 +317,11 @@ async fn activate_due_versions(
 
 fn authorize_scheduler(context: &UserContext) -> Result<(), PublicationSchedulerError> {
     RbacGuard::authorize(context, "admin").map_err(|_| PublicationSchedulerError::Forbidden)?;
-    if !context.user_id.parse::<i32>().is_ok_and(|user_id| user_id > 0) {
+    if !context
+        .user_id
+        .parse::<i32>()
+        .is_ok_and(|user_id| user_id > 0)
+    {
         return Err(PublicationSchedulerError::Forbidden);
     }
     Ok(())
@@ -317,7 +337,7 @@ fn unix_now() -> Result<i64, PublicationSchedulerError> {
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
-        })
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
 }

@@ -15,7 +15,8 @@ fn error_response(error: CompletionError) -> Response {
     match error {
         CompletionError::Forbidden => StatusCode::FORBIDDEN.into_response(),
         CompletionError::NotFound => StatusCode::NOT_FOUND.into_response(),
-        CompletionError::Incomplete | CompletionError::InvalidState
+        CompletionError::Incomplete
+        | CompletionError::InvalidState
         | CompletionError::IdempotencyConflict => StatusCode::CONFLICT.into_response(),
         CompletionError::InvalidField(_) => StatusCode::UNPROCESSABLE_ENTITY.into_response(),
         CompletionError::Clock => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -40,9 +41,7 @@ pub async fn complete(
     Extension(context): Extension<UserContext>,
 ) -> Response {
     match derive_completion(&context, user_id, course_id).await {
-        Ok(receipt) if receipt.applied => {
-            (StatusCode::CREATED, Json(receipt)).into_response()
-        }
+        Ok(receipt) if receipt.applied => (StatusCode::CREATED, Json(receipt)).into_response(),
         Ok(receipt) => Json(receipt).into_response(),
         Err(error) => error_response(error),
     }

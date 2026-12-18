@@ -20,21 +20,53 @@ pub struct Quiz {
 }
 
 impl NexusModel for Quiz {
-    fn nexus_table() -> &'static str { "quizzes" }
-    fn nexus_label() -> &'static str { "Quizzes" }
-    fn nexus_icon() -> &'static str { "🧠" }
+    fn nexus_table() -> &'static str {
+        "quizzes"
+    }
+    fn nexus_label() -> &'static str {
+        "Quizzes"
+    }
+    fn nexus_icon() -> &'static str {
+        "🧠"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
-            FieldMeta::new("lesson_id", "Lesson", FieldKind::ForeignKey { table: "lessons", label_col: "title" }),
-            FieldMeta::new("activity_id", "Score Activity", FieldKind::ForeignKey { table: "activities", label_col: "title" }),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
+            FieldMeta::new(
+                "lesson_id",
+                "Lesson",
+                FieldKind::ForeignKey {
+                    table: "lessons",
+                    label_col: "title",
+                },
+            ),
+            FieldMeta::new(
+                "activity_id",
+                "Score Activity",
+                FieldKind::ForeignKey {
+                    table: "activities",
+                    label_col: "title",
+                },
+            ),
             FieldMeta::new("title", "Title", FieldKind::Text),
             FieldMeta::new("passing_score", "Passing Score", FieldKind::Number),
             FieldMeta::new("max_attempts", "Maximum Attempts", FieldKind::Number),
-            FieldMeta::new("time_limit_seconds", "Time Limit Seconds", FieldKind::Number),
+            FieldMeta::new(
+                "time_limit_seconds",
+                "Time Limit Seconds",
+                FieldKind::Number,
+            ),
             FieldMeta::new("ruleset_version", "Ruleset Version", FieldKind::Text),
             FieldMeta::new("season_key", "Leaderboard Season", FieldKind::Text),
-            FieldMeta::new("status", "Status", FieldKind::Enum { options: vec!["draft", "published", "archived"] }),
+            FieldMeta::new(
+                "status",
+                "Status",
+                FieldKind::Enum {
+                    options: vec!["draft", "published", "archived"],
+                },
+            ),
             FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
             FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]

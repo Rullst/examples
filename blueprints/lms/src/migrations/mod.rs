@@ -31,20 +31,18 @@ pub fn get_migrations() -> Vec<Box<dyn rullst::db::schema::Migration>> {
     ]
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::get_migrations;
+    use crate::services::activity_contract::{
+        ACTIVITY_SCHEMA_VERSION, ActivityAttempt, ActivityKind, SingleChoiceEvaluator,
+        SingleChoiceSubmission, evaluate_activity,
+    };
     use crate::services::assessment_service::{
         AssessmentError, QuizAnswerInput, QuizSubmission, grade_quiz_at,
     };
     use crate::services::assessment_timing_service::{
         QuizStartError, QuizStartRequest, start_quiz_at,
-    };
-    use crate::services::activity_contract::{
-        ACTIVITY_SCHEMA_VERSION, ActivityAttempt, ActivityKind, SingleChoiceEvaluator,
-        SingleChoiceSubmission, evaluate_activity,
     };
     use crate::services::automation_execution_service::apply_claimed_plan;
     use crate::services::automation_service::{
@@ -153,9 +151,8 @@ mod tests {
         let learner = academy_context("7", vec!["student".to_string()]);
         let activity_policy =
             r#"{"schema_version":1,"mode":"single_choice","correct_option_id":11}"#;
-        let evaluator =
-            SingleChoiceEvaluator::new(11, 80, "a".repeat(64), activity_policy)
-                .expect("persisted single-choice rules");
+        let evaluator = SingleChoiceEvaluator::new(11, 80, "a".repeat(64), activity_policy)
+            .expect("persisted single-choice rules");
         let evaluate_score = || {
             evaluate_activity(
                 &learner,
@@ -196,8 +193,18 @@ mod tests {
             render_notification("en", "academy.unknown", "{}"),
             Err(NotificationTemplateError::UnsupportedKey),
         ));
-        assert!(record_activity_result(&learner, evaluate_score()).await.expect("new score").applied);
-        assert!(!record_activity_result(&learner, evaluate_score()).await.expect("score replay").applied);
+        assert!(
+            record_activity_result(&learner, evaluate_score())
+                .await
+                .expect("new score")
+                .applied
+        );
+        assert!(
+            !record_activity_result(&learner, evaluate_score())
+                .await
+                .expect("score replay")
+                .applied
+        );
 
         let conflicting_replay = evaluate_activity(
             &learner,
@@ -288,14 +295,16 @@ mod tests {
             Err(ScoreError::Forbidden)
         ));
 
-        let (score_schema_version, persisted_evidence) =
-            rullst::db::sqlx::query_as::<_, (i32, String)>(
-                "SELECT schema_version, evidence_sha256 FROM score_events WHERE idempotency_key = ?",
-            )
-            .bind("activity:7:4:event-sqlite-1")
-            .fetch_one(Orm::pool().expect("Academy pool"))
-            .await
-            .expect("persisted activity score evidence");
+        let (score_schema_version, persisted_evidence) = rullst::db::sqlx::query_as::<
+            _,
+            (i32, String),
+        >(
+            "SELECT schema_version, evidence_sha256 FROM score_events WHERE idempotency_key = ?",
+        )
+        .bind("activity:7:4:event-sqlite-1")
+        .fetch_one(Orm::pool().expect("Academy pool"))
+        .await
+        .expect("persisted activity score evidence");
         assert_eq!(score_schema_version, 2);
         assert_eq!(persisted_evidence, "a".repeat(64));
         let score_count = rullst::db::sqlx::query_scalar::<_, i64>(
@@ -384,10 +393,12 @@ mod tests {
             .expect("first outbox claim")
             .expect("pending event");
         assert_eq!(first_claim.attempts, 1);
-        assert!(claim_next_at("worker-b", "claim-score-race", 1_001, 30)
-            .await
-            .expect("concurrent empty poll")
-            .is_none());
+        assert!(
+            claim_next_at("worker-b", "claim-score-race", 1_001, 30)
+                .await
+                .expect("concurrent empty poll")
+                .is_none()
+        );
         let first_execution = apply_claimed_plan(&plans[0], &first_claim.claim_key)
             .await
             .expect("first automation execution");
@@ -396,21 +407,14 @@ mod tests {
         let mut notification_realtime = subscribe_in_app(&learner, 7)
             .await
             .expect("tenant-scoped notification subscription");
-        let notification_outcome = run_once_at(
-            "worker-notification",
-            "claim-notification",
-            1_001,
-            30,
-            3,
-            5,
-        )
-        .await
-        .expect("achievement notification worker");
+        let notification_outcome =
+            run_once_at("worker-notification", "claim-notification", 1_001, 30, 3, 5)
+                .await
+                .expect("achievement notification worker");
         assert_eq!(
             notification_outcome,
             AutomationWorkerOutcome::Delivered {
-                event_key: "achievement:automation:1:score:activity:7:4:event-sqlite-1"
-                    .to_string(),
+                event_key: "achievement:automation:1:score:activity:7:4:event-sqlite-1".to_string(),
                 planned_actions: 1,
             }
         );
@@ -422,22 +426,36 @@ mod tests {
             "tenants:academy-demo:notifications/user/7"
         );
         assert_eq!(realtime_message.event, "notification.created");
-        let realtime_payload: serde_json::Value = serde_json::from_str(&realtime_message.payload)
-            .expect("realtime notification JSON");
+        let realtime_payload: serde_json::Value =
+            serde_json::from_str(&realtime_message.payload).expect("realtime notification JSON");
         assert_eq!(realtime_payload["subject_user_id"], 7);
-        assert_eq!(realtime_payload["localization_key"], "academy.achievement.awarded");
+        assert_eq!(
+            realtime_payload["localization_key"],
+            "academy.achievement.awarded"
+        );
         assert_eq!(realtime_payload["rendered"]["locale"], "en");
         assert_eq!(
             realtime_payload["rendered"]["title"],
             "New achievement unlocked",
         );
-        assert!(fail_at(first_claim.id, &first_claim.claim_key, "offline retry", 2, 1_002, 10)
+        assert!(
+            fail_at(
+                first_claim.id,
+                &first_claim.claim_key,
+                "offline retry",
+                2,
+                1_002,
+                10
+            )
             .await
-            .expect("retry transition"));
-        assert!(claim_next_at("worker-b", "claim-score-too-early", 1_011, 30)
-            .await
-            .expect("backoff poll")
-            .is_none());
+            .expect("retry transition")
+        );
+        assert!(
+            claim_next_at("worker-b", "claim-score-too-early", 1_011, 30)
+                .await
+                .expect("backoff poll")
+                .is_none()
+        );
         let second_claim = claim_next_at("worker-b", "claim-score-2", 1_012, 30)
             .await
             .expect("second outbox claim")
@@ -448,9 +466,11 @@ mod tests {
             .expect("idempotent automation replay");
         assert!(!replay_execution.execution_recorded);
         assert!(!replay_execution.action_applied);
-        assert!(acknowledge(second_claim.id, &second_claim.claim_key)
-            .await
-            .expect("outbox acknowledgement"));
+        assert!(
+            acknowledge(second_claim.id, &second_claim.claim_key)
+                .await
+                .expect("outbox acknowledgement")
+        );
         let (status, attempts) = rullst::db::sqlx::query_as::<_, (String, i32)>(
             "SELECT status, attempts FROM academy_outbox WHERE id = ?",
         )
@@ -500,12 +520,16 @@ mod tests {
             .await,
             Err(NotificationError::Forbidden)
         ));
-        assert!(mark_read(&learner, 7, notification_id)
-            .await
-            .expect("notification owner read"));
-        assert!(!mark_read(&learner, 7, notification_id)
-            .await
-            .expect("notification read replay"));
+        assert!(
+            mark_read(&learner, 7, notification_id)
+                .await
+                .expect("notification owner read")
+        );
+        assert!(
+            !mark_read(&learner, 7, notification_id)
+                .await
+                .expect("notification read replay")
+        );
 
         rullst::db::sqlx::query(
             "INSERT INTO academy_outbox (school_id, event_key, event_kind, subject_user_id, payload_json, status, attempts, claimed_by, claim_key, last_error, available_at, available_at_epoch, claim_expires_at_epoch, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
@@ -533,19 +557,39 @@ mod tests {
             .expect("abandoned event");
         assert_eq!(reclaimed.id, poison_first.id);
         assert_eq!(reclaimed.attempts, 2);
-        assert!(!acknowledge(poison_first.id, &poison_first.claim_key)
+        assert!(
+            !acknowledge(poison_first.id, &poison_first.claim_key)
+                .await
+                .expect("stale claim acknowledgement")
+        );
+        assert!(
+            fail_at(
+                reclaimed.id,
+                &reclaimed.claim_key,
+                "unsupported event",
+                3,
+                2_032,
+                0
+            )
             .await
-            .expect("stale claim acknowledgement"));
-        assert!(fail_at(reclaimed.id, &reclaimed.claim_key, "unsupported event", 3, 2_032, 0)
-            .await
-            .expect("poison retry"));
+            .expect("poison retry")
+        );
         let poison_second = claim_next_at("worker-b", "claim-poison-2", 2_032, 30)
             .await
             .expect("poison second claim")
             .expect("poison retry event");
-        assert!(fail_at(poison_second.id, &poison_second.claim_key, "unsupported event", 3, 2_033, 0)
+        assert!(
+            fail_at(
+                poison_second.id,
+                &poison_second.claim_key,
+                "unsupported event",
+                3,
+                2_033,
+                0
+            )
             .await
-            .expect("poison dead letter"));
+            .expect("poison dead letter")
+        );
         let (status, attempts, last_error) =
             rullst::db::sqlx::query_as::<_, (String, i32, String)>(
                 "SELECT status, attempts, last_error FROM academy_outbox WHERE id = ?",
@@ -563,13 +607,11 @@ mod tests {
             .expect("leaderboard query");
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].score, 80);
-        assert!(crate::services::score_service::leaderboard_cache_contains(
-            &learner,
-            1,
-            "season-2026",
-        )
-        .await
-        .expect("tenant leaderboard cache state"));
+        assert!(
+            crate::services::score_service::leaderboard_cache_contains(&learner, 1, "season-2026",)
+                .await
+                .expect("tenant leaderboard cache state")
+        );
 
         let admin = academy_context("1", vec!["admin".to_string()]);
         let correction = correct_score(
@@ -610,13 +652,11 @@ mod tests {
             .await
             .expect("corrected leaderboard");
         assert_eq!(corrected[0].score, 90);
-        assert!(crate::services::score_service::leaderboard_cache_contains(
-            &learner,
-            1,
-            "season-2026",
-        )
-        .await
-        .expect("corrected leaderboard recaches"));
+        assert!(
+            crate::services::score_service::leaderboard_cache_contains(&learner, 1, "season-2026",)
+                .await
+                .expect("corrected leaderboard recaches")
+        );
 
         let first_progress = record_progress(&learner, 7, 1, 40, "progress-sqlite-1")
             .await
@@ -692,7 +732,6 @@ mod tests {
         .await
         .expect("progress audit history");
         assert_eq!(progress_audit_count, 3);
-
 
         let quiz_submission = QuizSubmission {
             attempt_key: "quiz-attempt-sqlite-1".to_string(),
@@ -829,13 +868,12 @@ mod tests {
         .execute(Orm::pool().expect("Academy pool"))
         .await
         .expect("muted realtime outbox fixture");
-        let muted_receipt =
-            crate::services::notification_service::deliver_claimed_achievement(
-                "achievement:realtime-muted-1",
-                "claim-realtime-muted",
-            )
-            .await
-            .expect("database notification survives realtime opt-out");
+        let muted_receipt = crate::services::notification_service::deliver_claimed_achievement(
+            "achievement:realtime-muted-1",
+            "claim-realtime-muted",
+        )
+        .await
+        .expect("database notification survives realtime opt-out");
         assert!(muted_receipt.applied);
         let muted_event_id = rullst::db::sqlx::query_scalar::<_, i32>(
             "SELECT id FROM academy_outbox WHERE event_key = ?",
@@ -844,9 +882,11 @@ mod tests {
         .fetch_one(Orm::pool().expect("Academy pool"))
         .await
         .expect("muted realtime event id");
-        assert!(acknowledge(muted_event_id, "claim-realtime-muted")
-            .await
-            .expect("muted realtime event ACK"));
+        assert!(
+            acknowledge(muted_event_id, "claim-realtime-muted")
+                .await
+                .expect("muted realtime event ACK")
+        );
         assert!(matches!(
             muted_realtime.try_recv(),
             Err(tokio::sync::broadcast::error::TryRecvError::Empty)
@@ -857,7 +897,10 @@ mod tests {
             quiz_id: 2,
             subject_user_id: 7,
             ruleset_version: "timed-rules-v1".to_string(),
-            answers: vec![QuizAnswerInput { question_id: 2, option_id: 3 }],
+            answers: vec![QuizAnswerInput {
+                question_id: 2,
+                option_id: 3,
+            }],
         };
         assert!(matches!(
             grade_quiz_at(&learner, timed_without_start, 4_000).await,
@@ -874,7 +917,10 @@ mod tests {
             .await
             .expect("timed quiz start");
         assert!(started.applied);
-        assert_eq!((started.started_at_epoch, started.expires_at_epoch), (4_000, 4_030));
+        assert_eq!(
+            (started.started_at_epoch, started.expires_at_epoch),
+            (4_000, 4_030)
+        );
         assert_eq!(started.presentation.question_ids, vec![2]);
         assert_eq!(started.presentation.option_orders.len(), 1);
         assert_eq!(started.presentation.option_orders[0].option_ids.len(), 2);
@@ -898,7 +944,10 @@ mod tests {
             quiz_id: 2,
             subject_user_id: 7,
             ruleset_version: "timed-rules-v1".to_string(),
-            answers: vec![QuizAnswerInput { question_id: 2, option_id: 3 }],
+            answers: vec![QuizAnswerInput {
+                question_id: 2,
+                option_id: 3,
+            }],
         };
         assert!(matches!(
             grade_quiz_at(&learner, expired_submission, 4_031).await,
@@ -919,17 +968,22 @@ mod tests {
             quiz_id: 2,
             subject_user_id: 7,
             ruleset_version: "timed-rules-v1".to_string(),
-            answers: vec![QuizAnswerInput { question_id: 2, option_id: 3 }],
+            answers: vec![QuizAnswerInput {
+                question_id: 2,
+                option_id: 3,
+            }],
         };
         let timed_grade = grade_quiz_at(&learner, valid_submission.clone(), 5_029)
             .await
             .expect("grade inside server window");
         assert!(timed_grade.applied);
         assert_eq!(timed_grade.score_percent, 100);
-        assert!(!grade_quiz_at(&learner, valid_submission, 5_031)
-            .await
-            .expect("graded replay after expiry")
-            .applied);
+        assert!(
+            !grade_quiz_at(&learner, valid_submission, 5_031)
+                .await
+                .expect("graded replay after expiry")
+                .applied
+        );
 
         start_quiz_at(
             &learner,
@@ -974,10 +1028,9 @@ mod tests {
             authorize_lesson_at(7, &learner, 2, 8_000).await,
             Err(LearningError::PrerequisiteNotMet)
         ));
-        let prerequisite_completion =
-            record_progress(&learner, 7, 1, 100, "progress-recompleted")
-                .await
-                .expect("recomplete corrected prerequisite");
+        let prerequisite_completion = record_progress(&learner, 7, 1, 100, "progress-recompleted")
+            .await
+            .expect("recomplete corrected prerequisite");
         assert!(prerequisite_completion.applied);
         assert!(authorize_lesson_at(7, &learner, 2, 8_000).await.is_ok());
         rullst::db::sqlx::query(
@@ -1044,10 +1097,12 @@ mod tests {
             &evaluator,
         )
         .expect("worker authoritative activity outcome");
-        assert!(record_activity_result(&learner, worker_score)
-            .await
-            .expect("worker score fixture")
-            .applied);
+        assert!(
+            record_activity_result(&learner, worker_score)
+                .await
+                .expect("worker score fixture")
+                .applied
+        );
         let worker_outcome = run_once_at("worker-live", "worker-claim", 12_000, 30, 3, 5)
             .await
             .expect("operable automation worker");
@@ -1073,36 +1128,52 @@ mod tests {
             .expect("worker score leaderboard");
         assert_eq!(worker_ranked[0].score, 370);
 
-        assert!(acquire_at("academy-scheduler", "instance-a", "lease-a", 20_000, 30)
-            .await
-            .expect("first scheduler lease"));
-        assert!(!acquire_at("academy-scheduler", "instance-b", "lease-b", 20_001, 30)
-            .await
-            .expect("competing scheduler lease"));
-        assert!(!renew_at("academy-scheduler", "instance-a", "wrong-token", 20_010, 30)
-            .await
-            .expect("wrong-token renewal"));
-        assert!(renew_at("academy-scheduler", "instance-a", "lease-a", 20_010, 30)
-            .await
-            .expect("exact scheduler renewal"));
-        assert!(!acquire_at("academy-scheduler", "instance-b", "lease-b", 20_039, 30)
-            .await
-            .expect("pre-expiry takeover"));
-        assert!(acquire_at("academy-scheduler", "instance-b", "lease-b", 20_040, 30)
-            .await
-            .expect("expired scheduler takeover"));
-        assert!(!release("academy-scheduler", "instance-a", "lease-a")
-            .await
-            .expect("stale scheduler release"));
+        assert!(
+            acquire_at("academy-scheduler", "instance-a", "lease-a", 20_000, 30)
+                .await
+                .expect("first scheduler lease")
+        );
+        assert!(
+            !acquire_at("academy-scheduler", "instance-b", "lease-b", 20_001, 30)
+                .await
+                .expect("competing scheduler lease")
+        );
+        assert!(
+            !renew_at("academy-scheduler", "instance-a", "wrong-token", 20_010, 30)
+                .await
+                .expect("wrong-token renewal")
+        );
+        assert!(
+            renew_at("academy-scheduler", "instance-a", "lease-a", 20_010, 30)
+                .await
+                .expect("exact scheduler renewal")
+        );
+        assert!(
+            !acquire_at("academy-scheduler", "instance-b", "lease-b", 20_039, 30)
+                .await
+                .expect("pre-expiry takeover")
+        );
+        assert!(
+            acquire_at("academy-scheduler", "instance-b", "lease-b", 20_040, 30)
+                .await
+                .expect("expired scheduler takeover")
+        );
+        assert!(
+            !release("academy-scheduler", "instance-a", "lease-a")
+                .await
+                .expect("stale scheduler release")
+        );
         let held = snapshot("academy-scheduler")
             .await
             .expect("scheduler snapshot")
             .expect("scheduler lease row");
         assert_eq!(held.holder_id, "instance-b");
         assert_eq!(held.expires_at_epoch, 20_070);
-        assert!(release("academy-scheduler", "instance-b", "lease-b")
-            .await
-            .expect("exact scheduler release"));
+        assert!(
+            release("academy-scheduler", "instance-b", "lease-b")
+                .await
+                .expect("exact scheduler release")
+        );
 
         let read_notifications = list_notifications(&learner, 7, Some("read"), 0, 10)
             .await
@@ -1125,10 +1196,12 @@ mod tests {
             .expect("owner notification preference");
         assert!(disabled.applied);
         assert!(!disabled.enabled);
-        assert!(!set_preference(&learner, 7, "in_app", false, "pt-BR")
-            .await
-            .expect("preference replay")
-            .applied);
+        assert!(
+            !set_preference(&learner, 7, "in_app", false, "pt-BR")
+                .await
+                .expect("preference replay")
+                .applied
+        );
         assert!(matches!(
             set_preference(
                 &academy_context("8", vec!["student".to_string()]),
@@ -1231,9 +1304,11 @@ mod tests {
         .await
         .expect("versioned course draft");
         assert_eq!(draft.status, "draft");
-        assert!(submit_for_review(&instructor, draft.id)
-            .await
-            .expect("author submits own version"));
+        assert!(
+            submit_for_review(&instructor, draft.id)
+                .await
+                .expect("author submits own version")
+        );
         assert!(matches!(
             review_version_at(&instructor, draft.id, 40_000, 35_000).await,
             Err(PublicationError::Forbidden)
@@ -1292,7 +1367,11 @@ mod tests {
             let outcome = run_once_at("worker-publication", claim_key, observed_at, 30, 3, 5)
                 .await
                 .expect("publication journey worker");
-            let AutomationWorkerOutcome::Delivered { event_key, planned_actions } = outcome else {
+            let AutomationWorkerOutcome::Delivered {
+                event_key,
+                planned_actions,
+            } = outcome
+            else {
                 panic!("publication journey event was not delivered");
             };
             assert_eq!(planned_actions, 0);
@@ -1320,46 +1399,76 @@ mod tests {
         .await
         .expect("temporary support role");
         assert!(temporary.applied);
-        assert!(!grant_role(
-            &school_owner, "role-support-7", 7, "support", 50_000, 50_100,
-            "bounded incident assistance",
-        ).await.expect("role grant replay").applied);
+        assert!(
+            !grant_role(
+                &school_owner,
+                "role-support-7",
+                7,
+                "support",
+                50_000,
+                50_100,
+                "bounded incident assistance",
+            )
+            .await
+            .expect("role grant replay")
+            .applied
+        );
         assert_eq!(
-            active_roles_at(&learner, 7, 50_050).await.expect("active roles"),
+            active_roles_at(&learner, 7, 50_050)
+                .await
+                .expect("active roles"),
             vec!["support".to_string()]
         );
         assert_eq!(
-            active_roles_at(&learner, 7, 50_100).await.expect("expired roles"),
+            active_roles_at(&learner, 7, 50_100)
+                .await
+                .expect("expired roles"),
             vec!["student".to_string()]
         );
         assert!(matches!(
-            grant_role(&reviewer, "role-admin-15", 15, "admin", 50_000, 0, "owner approval required").await,
+            grant_role(
+                &reviewer,
+                "role-admin-15",
+                15,
+                "admin",
+                50_000,
+                0,
+                "owner approval required"
+            )
+            .await,
             Err(RoleError::Forbidden)
         ));
         assert!(matches!(
-            grant_role(&school_owner, "role-support-7", 7, "support", 50_000, 50_200, "bounded incident assistance").await,
+            grant_role(
+                &school_owner,
+                "role-support-7",
+                7,
+                "support",
+                50_000,
+                50_200,
+                "bounded incident assistance"
+            )
+            .await,
             Err(RoleError::IdempotencyConflict)
         ));
 
         let draft_response = crate::controllers::publication_controller::draft(
             rullst::server::Path(1),
             rullst::server::Extension(instructor.clone()),
-            rullst::server::Json(
-                crate::controllers::publication_controller::DraftPayload {
-                    version_key: "course-1-v3-http".to_string(),
-                    content: serde_json::json!({
+            rullst::server::Json(crate::controllers::publication_controller::DraftPayload {
+                version_key: "course-1-v3-http".to_string(),
+                content: serde_json::json!({
+                    "schema_version": 1,
+                    "lesson_ids": [1, 2],
+                    "release": "v3-http",
+                    "completion": {
                         "schema_version": 1,
-                        "lesson_ids": [1, 2],
-                        "release": "v3-http",
-                        "completion": {
-                            "schema_version": 1,
-                            "ruleset_version": "course-1-completion-v3",
-                            "required_lesson_ids": [1, 2],
-                            "required_progress_percent": 100
-                        }
-                    }),
-                },
-            ),
+                        "ruleset_version": "course-1-completion-v3",
+                        "required_lesson_ids": [1, 2],
+                        "required_progress_percent": 100
+                    }
+                }),
+            }),
         )
         .await;
         assert_eq!(draft_response.status(), rullst::server::StatusCode::CREATED);
@@ -1375,15 +1484,16 @@ mod tests {
             rullst::server::Extension(instructor),
         )
         .await;
-        assert_eq!(submit_response.status(), rullst::server::StatusCode::NO_CONTENT);
+        assert_eq!(
+            submit_response.status(),
+            rullst::server::StatusCode::NO_CONTENT
+        );
         let review_response = crate::controllers::publication_controller::review(
             rullst::server::Path(http_version_id),
             rullst::server::Extension(reviewer),
-            rullst::server::Json(
-                crate::controllers::publication_controller::ReviewPayload {
-                    activate_at_epoch: 0,
-                },
-            ),
+            rullst::server::Json(crate::controllers::publication_controller::ReviewPayload {
+                activate_at_epoch: 0,
+            }),
         )
         .await;
         assert_eq!(review_response.status(), rullst::server::StatusCode::OK);
@@ -1406,18 +1516,22 @@ mod tests {
         .await
         .expect("audited support revocation");
         assert!(revoked.applied);
-        assert!(!crate::services::role_service::revoke_role_at(
-            &school_owner,
-            "revoke-support-7",
-            "role-support-7",
-            50_080,
-            "incident assistance completed",
-        )
-        .await
-        .expect("revocation replay")
-        .applied);
+        assert!(
+            !crate::services::role_service::revoke_role_at(
+                &school_owner,
+                "revoke-support-7",
+                "role-support-7",
+                50_080,
+                "incident assistance completed",
+            )
+            .await
+            .expect("revocation replay")
+            .applied
+        );
         assert_eq!(
-            active_roles_at(&learner, 7, 50_070).await.expect("roles after revoke"),
+            active_roles_at(&learner, 7, 50_070)
+                .await
+                .expect("roles after revoke"),
             vec!["student".to_string()]
         );
         let revocation_audit = rullst::db::sqlx::query_as::<_, (String, i32, i64, String)>(
@@ -1438,20 +1552,35 @@ mod tests {
         );
         assert!(matches!(
             crate::services::role_service::revoke_role_at(
-                &school_owner, "different-revoke", "role-support-7", 50_090,
+                &school_owner,
+                "different-revoke",
+                "role-support-7",
+                50_090,
                 "incident assistance completed",
-            ).await,
+            )
+            .await,
             Err(RoleError::IdempotencyConflict)
         ));
         grant_role(
-            &school_owner, "role-admin-15", 15, "admin", 50_000, 0,
+            &school_owner,
+            "role-admin-15",
+            15,
+            "admin",
+            50_000,
+            0,
             "school owner approved administrator",
-        ).await.expect("owner grants privileged role");
+        )
+        .await
+        .expect("owner grants privileged role");
         assert!(matches!(
             crate::services::role_service::revoke_role_at(
                 &academy_context("12", vec!["admin".to_string()]),
-                "revoke-admin-15", "role-admin-15", 50_090, "admin cannot revoke peer admin",
-            ).await,
+                "revoke-admin-15",
+                "role-admin-15",
+                50_090,
+                "admin cannot revoke peer admin",
+            )
+            .await,
             Err(RoleError::Forbidden)
         ));
         let role_grant_response = crate::controllers::role_controller::grant(
@@ -1466,7 +1595,10 @@ mod tests {
             }),
         )
         .await;
-        assert_eq!(role_grant_response.status(), rullst::server::StatusCode::CREATED);
+        assert_eq!(
+            role_grant_response.status(),
+            rullst::server::StatusCode::CREATED
+        );
         let role_revoke_response = crate::controllers::role_controller::revoke(
             rullst::server::Path("role-support-16-http".to_string()),
             rullst::server::Extension(school_owner),
@@ -1476,7 +1608,10 @@ mod tests {
             }),
         )
         .await;
-        assert_eq!(role_revoke_response.status(), rullst::server::StatusCode::OK);
+        assert_eq!(
+            role_revoke_response.status(),
+            rullst::server::StatusCode::OK
+        );
         let http_role_status = rullst::db::sqlx::query_scalar::<_, String>(
             "SELECT status FROM role_assignments WHERE assignment_key = ?",
         )
@@ -1504,9 +1639,11 @@ mod tests {
         )
         .await
         .expect("scheduled activation draft");
-        assert!(submit_for_review(&scheduler_author, scheduler_draft.id)
-            .await
-            .expect("scheduled activation submission"));
+        assert!(
+            submit_for_review(&scheduler_author, scheduler_draft.id)
+                .await
+                .expect("scheduled activation submission")
+        );
         let scheduled_for_worker = review_version_at(
             &scheduler_reviewer,
             scheduler_draft.id,
@@ -1517,22 +1654,25 @@ mod tests {
         .expect("independent scheduled review");
         assert_eq!(scheduled_for_worker.status, "scheduled");
 
-        let scheduler_config = crate::services::publication_scheduler_service::PublicationSchedulerConfig {
-            holder_id: "publication-scheduler-a".to_string(),
-            lease_token_prefix: "publication-cycle".to_string(),
-            lease_seconds: 30,
-            poll_interval_millis: 10,
-            batch_limit: 10,
-        };
-        assert!(acquire_at(
-            crate::services::publication_scheduler_service::PUBLICATION_LEASE_KEY,
-            "publication-scheduler-blocker",
-            "publication-blocker-token",
-            scheduler_now,
-            30,
-        )
-        .await
-        .expect("scheduler blocker lease"));
+        let scheduler_config =
+            crate::services::publication_scheduler_service::PublicationSchedulerConfig {
+                holder_id: "publication-scheduler-a".to_string(),
+                lease_token_prefix: "publication-cycle".to_string(),
+                lease_seconds: 30,
+                poll_interval_millis: 10,
+                batch_limit: 10,
+            };
+        assert!(
+            acquire_at(
+                crate::services::publication_scheduler_service::PUBLICATION_LEASE_KEY,
+                "publication-scheduler-blocker",
+                "publication-blocker-token",
+                scheduler_now,
+                30,
+            )
+            .await
+            .expect("scheduler blocker lease")
+        );
         let standby = crate::services::publication_scheduler_service::run_cycle_at(
             &scheduler_actor,
             &scheduler_config,
@@ -1545,13 +1685,15 @@ mod tests {
             standby,
             crate::services::publication_scheduler_service::PublicationSchedulerOutcome::Standby
         );
-        assert!(release(
-            crate::services::publication_scheduler_service::PUBLICATION_LEASE_KEY,
-            "publication-scheduler-blocker",
-            "publication-blocker-token",
-        )
-        .await
-        .expect("release scheduler blocker"));
+        assert!(
+            release(
+                crate::services::publication_scheduler_service::PUBLICATION_LEASE_KEY,
+                "publication-scheduler-blocker",
+                "publication-blocker-token",
+            )
+            .await
+            .expect("release scheduler blocker")
+        );
 
         let scheduler = crate::services::publication_scheduler_service::start(
             scheduler_actor.clone(),
@@ -1700,12 +1842,14 @@ mod tests {
         .await
         .expect("completion replay");
         assert!(!completion_replay.applied);
-        assert_eq!(completion_replay.certificate_key, completion.certificate_key);
-        let verification = crate::services::completion_service::verify_certificate(
-            &completion.certificate_key,
-        )
-        .await
-        .expect("public certificate verification");
+        assert_eq!(
+            completion_replay.certificate_key,
+            completion.certificate_key
+        );
+        let verification =
+            crate::services::completion_service::verify_certificate(&completion.certificate_key)
+                .await
+                .expect("public certificate verification");
         assert!(verification.valid);
         assert_eq!(verification.course_id, 1);
         let public_json = serde_json::to_value(&verification).expect("public verification JSON");
@@ -1731,7 +1875,10 @@ mod tests {
             rullst::server::Extension(certificate_learner.clone()),
         )
         .await;
-        assert_eq!(mismatched_completion.status(), rullst::server::StatusCode::FORBIDDEN);
+        assert_eq!(
+            mismatched_completion.status(),
+            rullst::server::StatusCode::FORBIDDEN
+        );
         let replay_response = crate::controllers::completion_controller::complete(
             rullst::server::Path(1),
             rullst::server::Extension(22),
@@ -1762,16 +1909,18 @@ mod tests {
         .await
         .expect("audited certificate revocation");
         assert!(revoked.applied);
-        assert!(!crate::services::completion_service::revoke_certificate_at(
-            &certificate_admin,
-            "certificate-revoke-22",
-            &completion.certificate_key,
-            70_012,
-            "verified administrative correction",
-        )
-        .await
-        .expect("certificate revocation replay")
-        .applied);
+        assert!(
+            !crate::services::completion_service::revoke_certificate_at(
+                &certificate_admin,
+                "certificate-revoke-22",
+                &completion.certificate_key,
+                70_012,
+                "verified administrative correction",
+            )
+            .await
+            .expect("certificate revocation replay")
+            .applied
+        );
         assert!(matches!(
             crate::services::completion_service::revoke_certificate_at(
                 &certificate_admin,
@@ -1783,11 +1932,10 @@ mod tests {
             .await,
             Err(crate::services::completion_service::CompletionError::IdempotencyConflict)
         ));
-        let revoked_verification = crate::services::completion_service::verify_certificate(
-            &completion.certificate_key,
-        )
-        .await
-        .expect("revoked certificate remains verifiable");
+        let revoked_verification =
+            crate::services::completion_service::verify_certificate(&completion.certificate_key)
+                .await
+                .expect("revoked certificate remains verifiable");
         assert!(!revoked_verification.valid);
         assert_eq!(revoked_verification.revoked_at_epoch, 70_011);
         let verify_response = crate::controllers::completion_controller::verify(
@@ -1821,8 +1969,13 @@ mod tests {
         assert!(matches!(
             crate::services::publication_rollback_service::rollback_course_at(
                 &academy_context("11", vec!["instructor".to_string()]),
-                1, 1, "rollback-course-1-v1-denied", "instructor cannot rollback", 70_020,
-            ).await,
+                1,
+                1,
+                "rollback-course-1-v1-denied",
+                "instructor cannot rollback",
+                70_020,
+            )
+            .await,
             Err(crate::services::publication_rollback_service::PublicationRollbackError::Forbidden)
         ));
         let rollback = crate::services::publication_rollback_service::rollback_course_at(
@@ -1839,20 +1992,25 @@ mod tests {
         assert_eq!(rollback.source_version_id, 1);
         assert_eq!(rollback.replaced_version_id, scheduler_draft.id);
         assert_eq!(rollback.result_revision, 5);
-        assert_eq!(rollback.result_version_key, "rollback:1:rollback-course-1-v1");
-        let rollback_replay =
-            crate::services::publication_rollback_service::rollback_course_at(
-                &rollback_admin,
-                1,
-                1,
-                "rollback-course-1-v1",
-                "restore reviewed stable curriculum after incident",
-                70_022,
-            )
-            .await
-            .expect("publication rollback replay");
+        assert_eq!(
+            rollback.result_version_key,
+            "rollback:1:rollback-course-1-v1"
+        );
+        let rollback_replay = crate::services::publication_rollback_service::rollback_course_at(
+            &rollback_admin,
+            1,
+            1,
+            "rollback-course-1-v1",
+            "restore reviewed stable curriculum after incident",
+            70_022,
+        )
+        .await
+        .expect("publication rollback replay");
         assert!(!rollback_replay.applied);
-        assert_eq!(rollback_replay.result_version_id, rollback.result_version_id);
+        assert_eq!(
+            rollback_replay.result_version_id,
+            rollback.result_version_id
+        );
         assert!(matches!(
             crate::services::publication_rollback_service::rollback_course_at(
                 &rollback_admin,
@@ -1907,7 +2065,10 @@ mod tests {
         assert_eq!(rollback_audit.1, scheduler_draft.id);
         assert_eq!(rollback_audit.2, rollback.result_version_id);
         assert_eq!(rollback_audit.3, 21);
-        assert_eq!(rollback_audit.4, "restore reviewed stable curriculum after incident");
+        assert_eq!(
+            rollback_audit.4,
+            "restore reviewed stable curriculum after incident"
+        );
         assert_eq!(rollback_audit.5, 70_021);
 
         rullst::db::sqlx::query(
@@ -1943,12 +2104,17 @@ mod tests {
             crate::services::assignment_submission_service::submit_assignment_at(
                 &assignment_learner,
                 crate::services::assignment_submission_service::AssignmentSubmissionInput {
-                    submission_key: "assignment-late-22".to_string(), assignment_id: 1,
-                    subject_user_id: 22, content_text: "late response".to_string(),
+                    submission_key: "assignment-late-22".to_string(),
+                    assignment_id: 1,
+                    subject_user_id: 22,
+                    content_text: "late response".to_string(),
                 },
                 70_030,
-            ).await,
-            Err(crate::services::assignment_submission_service::AssignmentSubmissionError::Deadline)
+            )
+            .await,
+            Err(
+                crate::services::assignment_submission_service::AssignmentSubmissionError::Deadline
+            )
         ));
         rullst::db::sqlx::query("UPDATE assignments SET due_at_epoch = 0 WHERE id = ?")
             .bind(1_i32)
@@ -1974,12 +2140,23 @@ mod tests {
             };
         let assignment_submission =
             crate::services::assignment_submission_service::submit_assignment_at(
-                &assignment_learner, assignment_input.clone(), 70_031,
-            ).await.expect("owner-bound assignment submission");
+                &assignment_learner,
+                assignment_input.clone(),
+                70_031,
+            )
+            .await
+            .expect("owner-bound assignment submission");
         assert!(assignment_submission.applied);
-        assert!(!crate::services::assignment_submission_service::submit_assignment_at(
-            &assignment_learner, assignment_input.clone(), 70_032,
-        ).await.expect("assignment submission replay").applied);
+        assert!(
+            !crate::services::assignment_submission_service::submit_assignment_at(
+                &assignment_learner,
+                assignment_input.clone(),
+                70_032,
+            )
+            .await
+            .expect("assignment submission replay")
+            .applied
+        );
         let mut conflicting_submission = assignment_input.clone();
         conflicting_submission.content_text = "different response".to_string();
         assert!(matches!(
@@ -2005,19 +2182,24 @@ mod tests {
                 feedback: "Clear diagnosis and a safe remediation.".to_string(),
                 scores: vec![
                     crate::services::assignment_grading_service::RubricScoreInput {
-                        criterion_id: 1, points_awarded: 50,
+                        criterion_id: 1,
+                        points_awarded: 50,
                         feedback: "Identifies the ownership lifetime issue.".to_string(),
                     },
                     crate::services::assignment_grading_service::RubricScoreInput {
-                        criterion_id: 2, points_awarded: 35,
+                        criterion_id: 2,
+                        points_awarded: 35,
                         feedback: "The remediation is safe and actionable.".to_string(),
                     },
                 ],
             };
         assert!(matches!(
             crate::services::assignment_grading_service::grade_assignment_at(
-                &assignment_learner, assignment_grade_input.clone(), 70_034,
-            ).await,
+                &assignment_learner,
+                assignment_grade_input.clone(),
+                70_034,
+            )
+            .await,
             Err(crate::services::assignment_grading_service::AssignmentGradeError::Forbidden)
         ));
         let evaluator = academy_context("30", vec!["evaluator".to_string()]);
@@ -2026,18 +2208,35 @@ mod tests {
         impossible_grade.scores[0].points_awarded = 61;
         assert!(matches!(
             crate::services::assignment_grading_service::grade_assignment_at(
-                &evaluator, impossible_grade, 70_034,
-            ).await,
+                &evaluator,
+                impossible_grade,
+                70_034,
+            )
+            .await,
             Err(crate::services::assignment_grading_service::AssignmentGradeError::InvalidScore)
         ));
         let assignment_grade = crate::services::assignment_grading_service::grade_assignment_at(
-            &evaluator, assignment_grade_input.clone(), 70_035,
-        ).await.expect("server-bounded rubric grade");
+            &evaluator,
+            assignment_grade_input.clone(),
+            70_035,
+        )
+        .await
+        .expect("server-bounded rubric grade");
         assert!(assignment_grade.applied);
-        assert_eq!((assignment_grade.points_awarded, assignment_grade.max_points), (85, 100));
-        assert!(!crate::services::assignment_grading_service::grade_assignment_at(
-            &evaluator, assignment_grade_input.clone(), 70_036,
-        ).await.expect("assignment grade replay").applied);
+        assert_eq!(
+            (assignment_grade.points_awarded, assignment_grade.max_points),
+            (85, 100)
+        );
+        assert!(
+            !crate::services::assignment_grading_service::grade_assignment_at(
+                &evaluator,
+                assignment_grade_input.clone(),
+                70_036,
+            )
+            .await
+            .expect("assignment grade replay")
+            .applied
+        );
         let mut conflicting_grade = assignment_grade_input.clone();
         conflicting_grade.scores[1].points_awarded = 34;
         assert!(matches!(
@@ -2048,29 +2247,40 @@ mod tests {
         ));
 
         let submission_http = crate::controllers::assignment_controller::submit(
-            rullst::server::Path(1), rullst::server::Extension(22),
+            rullst::server::Path(1),
+            rullst::server::Extension(22),
             rullst::server::Extension(assignment_learner),
-            rullst::server::Json(crate::controllers::assignment_controller::AssignmentSubmissionPayload {
-                submission_key: assignment_input.submission_key,
-                content_text: assignment_input.content_text,
-            }),
-        ).await;
+            rullst::server::Json(
+                crate::controllers::assignment_controller::AssignmentSubmissionPayload {
+                    submission_key: assignment_input.submission_key,
+                    content_text: assignment_input.content_text,
+                },
+            ),
+        )
+        .await;
         assert_eq!(submission_http.status(), rullst::server::StatusCode::OK);
         let grade_http = crate::controllers::assignment_controller::grade(
             rullst::server::Path(assignment_submission.submission_id),
             rullst::server::Extension(evaluator),
-            rullst::server::Json(crate::controllers::assignment_controller::AssignmentGradePayload {
-                grading_key: assignment_grade_input.grading_key,
-                feedback: assignment_grade_input.feedback,
-                scores: assignment_grade_input.scores.into_iter().map(|score|
-                    crate::controllers::assignment_controller::RubricScorePayload {
-                        criterion_id: score.criterion_id,
-                        points_awarded: score.points_awarded,
-                        feedback: score.feedback,
-                    }
-                ).collect(),
-            }),
-        ).await;
+            rullst::server::Json(
+                crate::controllers::assignment_controller::AssignmentGradePayload {
+                    grading_key: assignment_grade_input.grading_key,
+                    feedback: assignment_grade_input.feedback,
+                    scores: assignment_grade_input
+                        .scores
+                        .into_iter()
+                        .map(|score| {
+                            crate::controllers::assignment_controller::RubricScorePayload {
+                                criterion_id: score.criterion_id,
+                                points_awarded: score.points_awarded,
+                                feedback: score.feedback,
+                            }
+                        })
+                        .collect(),
+                },
+            ),
+        )
+        .await;
         assert_eq!(grade_http.status(), rullst::server::StatusCode::OK);
 
         let correction_input =
@@ -2080,11 +2290,13 @@ mod tests {
                 reason: "administrative moderation after rubric review".to_string(),
                 scores: vec![
                     crate::services::assignment_grading_service::RubricScoreInput {
-                        criterion_id: 1, points_awarded: 45,
+                        criterion_id: 1,
+                        points_awarded: 45,
                         feedback: "Moderated analysis score.".to_string(),
                     },
                     crate::services::assignment_grading_service::RubricScoreInput {
-                        criterion_id: 2, points_awarded: 35,
+                        criterion_id: 2,
+                        points_awarded: 35,
                         feedback: "Remediation score remains unchanged.".to_string(),
                     },
                 ],
@@ -2108,19 +2320,35 @@ mod tests {
         ));
         let correction =
             crate::services::assignment_grade_correction_service::correct_assignment_grade_at(
-                &correction_admin, correction_input.clone(), 70_039,
-            ).await.expect("append-only assignment grade correction");
+                &correction_admin,
+                correction_input.clone(),
+                70_039,
+            )
+            .await
+            .expect("append-only assignment grade correction");
         assert!(correction.applied);
-        assert_eq!((correction.previous_points, correction.corrected_points), (85, 80));
+        assert_eq!(
+            (correction.previous_points, correction.corrected_points),
+            (85, 80)
+        );
         assert_eq!(
             crate::services::assignment_grade_correction_service::effective_grade(
                 assignment_grade.grade_id,
-            ).await.expect("effective corrected assignment grade"),
+            )
+            .await
+            .expect("effective corrected assignment grade"),
             (80, 100),
         );
-        assert!(!crate::services::assignment_grade_correction_service::correct_assignment_grade_at(
-            &correction_admin, correction_input.clone(), 70_040,
-        ).await.expect("assignment grade correction replay").applied);
+        assert!(
+            !crate::services::assignment_grade_correction_service::correct_assignment_grade_at(
+                &correction_admin,
+                correction_input.clone(),
+                70_040,
+            )
+            .await
+            .expect("assignment grade correction replay")
+            .applied
+        );
         let mut conflicting_correction = correction_input.clone();
         conflicting_correction.scores[0].points_awarded = 44;
         assert!(matches!(
@@ -2136,16 +2364,21 @@ mod tests {
                 crate::controllers::assignment_controller::AssignmentGradeCorrectionPayload {
                     correction_key: correction_input.correction_key,
                     reason: correction_input.reason,
-                    scores: correction_input.scores.into_iter().map(|score|
-                        crate::controllers::assignment_controller::RubricScorePayload {
-                            criterion_id: score.criterion_id,
-                            points_awarded: score.points_awarded,
-                            feedback: score.feedback,
-                        }
-                    ).collect(),
+                    scores: correction_input
+                        .scores
+                        .into_iter()
+                        .map(|score| {
+                            crate::controllers::assignment_controller::RubricScorePayload {
+                                criterion_id: score.criterion_id,
+                                points_awarded: score.points_awarded,
+                                feedback: score.feedback,
+                            }
+                        })
+                        .collect(),
                 },
             ),
-        ).await;
+        )
+        .await;
         assert_eq!(correction_http.status(), rullst::server::StatusCode::OK);
         let correction_audit = rullst::db::sqlx::query_as::<_, (i32, i32, i32, String, i64)>(
             "SELECT actor_user_id, previous_points, corrected_points, reason, corrected_at_epoch FROM assignment_grade_corrections WHERE correction_key = ?",
@@ -2154,9 +2387,16 @@ mod tests {
         .fetch_one(Orm::pool().expect("Academy pool"))
         .await
         .expect("assignment grade correction audit");
-        assert_eq!(correction_audit, (
-            21, 85, 80, "administrative moderation after rubric review".to_string(), 70_039,
-        ));
+        assert_eq!(
+            correction_audit,
+            (
+                21,
+                85,
+                80,
+                "administrative moderation after rubric review".to_string(),
+                70_039,
+            )
+        );
 
         let assignment_evidence = rullst::db::sqlx::query_as::<_, (String, i64, i64, i64, i64)>(
             "SELECT status, (SELECT COUNT(*) FROM assignment_grades WHERE submission_id = ?), (SELECT COUNT(*) FROM rubric_scores WHERE assignment_grade_id = ?), (SELECT COUNT(*) FROM assignment_grade_corrections WHERE assignment_grade_id = ?), (SELECT COUNT(*) FROM academy_outbox WHERE event_kind IN (?, ?, ?) AND subject_user_id = ?)
@@ -2175,13 +2415,9 @@ mod tests {
         .expect("assignment rubric evidence");
         assert_eq!(assignment_evidence, ("graded".to_string(), 1, 2, 1, 3));
 
-        let resolved_demo = crate::services::school_service::resolve_membership_at(
-            7,
-            None,
-            90_000,
-        )
-        .await
-        .expect("default school membership");
+        let resolved_demo = crate::services::school_service::resolve_membership_at(7, None, 90_000)
+            .await
+            .expect("default school membership");
         assert_eq!(resolved_demo.school_id, 1);
         assert_eq!(resolved_demo.tenant_key, "academy-demo");
         assert!(matches!(
@@ -2203,11 +2439,7 @@ mod tests {
             Err(crate::services::school_service::SchoolError::Forbidden)
         ));
 
-        let rival_context = tenant_context(
-            "41",
-            vec!["admin".to_string()],
-            "academy-rival",
-        );
+        let rival_context = tenant_context("41", vec!["admin".to_string()], "academy-rival");
         let invalid_outbox_scopes = rullst::db::sqlx::query_scalar::<_, i64>(
             "SELECT COUNT(*) FROM academy_outbox WHERE school_id <> ?",
         )
@@ -2239,19 +2471,19 @@ mod tests {
         .execute(Orm::pool().expect("Academy pool"))
         .await
         .expect("cross-school learner membership fixture");
-        let rival_learner = tenant_context(
-            "7",
-            vec!["student".to_string()],
-            "academy-rival",
+        let rival_learner = tenant_context("7", vec!["student".to_string()], "academy-rival");
+        assert!(
+            list_notifications(&rival_learner, 7, None, 0, 10)
+                .await
+                .expect("rival school notification list")
+                .is_empty()
         );
-        assert!(list_notifications(&rival_learner, 7, None, 0, 10)
-            .await
-            .expect("rival school notification list")
-            .is_empty());
-        assert!(set_preference(&rival_learner, 7, "in_app", true, "en")
-            .await
-            .expect("rival school notification preference")
-            .applied);
+        assert!(
+            set_preference(&rival_learner, 7, "in_app", true, "en")
+                .await
+                .expect("rival school notification preference")
+                .applied
+        );
         let scoped_preferences = rullst::db::sqlx::query_as::<_, (i32, i32, String)>(
             "SELECT school_id, enabled, locale FROM notification_preferences WHERE user_id = ? AND channel = ? ORDER BY school_id ASC",
         )
@@ -2571,13 +2803,15 @@ mod tests {
         .await
         .expect("owner export request replay");
         assert!(!privacy_replay.applied);
-        assert!(crate::services::privacy_service::revoke_guardian_consent_at(
-            &guardian,
-            "privacy-consent-minor-30-learning-v1",
-            100_006,
-        )
-        .await
-        .expect("guardian consent revocation"));
+        assert!(
+            crate::services::privacy_service::revoke_guardian_consent_at(
+                &guardian,
+                "privacy-consent-minor-30-learning-v1",
+                100_006,
+            )
+            .await
+            .expect("guardian consent revocation")
+        );
         assert!(matches!(
             crate::services::privacy_service::authorize_subject_at(
                 &minor,
@@ -2688,33 +2922,39 @@ mod tests {
         assert_eq!(retention_claim.request_kind, "delete");
         assert_eq!(retention_claim.subject_user_id, 29);
         let deletion_digest = "a".repeat(64);
-        assert!(crate::services::privacy_request_worker_service::complete_at(
-            &privacy_admin,
-            retention_claim.id,
-            &retention_claim.claim_key,
-            100_022,
-            &deletion_digest,
-        )
-        .await
-        .expect("retention completion"));
-        assert!(!crate::services::privacy_request_worker_service::complete_at(
-            &privacy_admin,
-            export_claim.id,
-            "privacy-stale-claim",
-            100_024,
-            &deletion_digest,
-        )
-        .await
-        .expect("stale completion rejection"));
-        assert!(crate::services::privacy_request_worker_service::claim_next_at(
-            &privacy_admin,
-            "privacy-too-early-recovery",
-            100_025,
-            5,
-        )
-        .await
-        .expect("privacy lease boundary")
-        .is_none());
+        assert!(
+            crate::services::privacy_request_worker_service::complete_at(
+                &privacy_admin,
+                retention_claim.id,
+                &retention_claim.claim_key,
+                100_022,
+                &deletion_digest,
+            )
+            .await
+            .expect("retention completion")
+        );
+        assert!(
+            !crate::services::privacy_request_worker_service::complete_at(
+                &privacy_admin,
+                export_claim.id,
+                "privacy-stale-claim",
+                100_024,
+                &deletion_digest,
+            )
+            .await
+            .expect("stale completion rejection")
+        );
+        assert!(
+            crate::services::privacy_request_worker_service::claim_next_at(
+                &privacy_admin,
+                "privacy-too-early-recovery",
+                100_025,
+                5,
+            )
+            .await
+            .expect("privacy lease boundary")
+            .is_none()
+        );
         let recovered = crate::services::privacy_request_worker_service::claim_next_at(
             &privacy_admin,
             "privacy-export-claim-2",
@@ -2726,35 +2966,41 @@ mod tests {
         .expect("recovered export request");
         assert_eq!(recovered.id, export_claim.id);
         assert_eq!(recovered.attempts, 2);
-        assert!(!crate::services::privacy_request_worker_service::complete_at(
-            &privacy_admin,
-            export_claim.id,
-            &export_claim.claim_key,
-            100_027,
-            &deletion_digest,
-        )
-        .await
-        .expect("old privacy claim token rejection"));
-        assert!(crate::services::privacy_request_worker_service::fail_at(
-            &privacy_admin,
-            recovered.id,
-            &recovered.claim_key,
-            "export-adapter-unavailable",
-            100_027,
-            5,
-            3,
-        )
-        .await
-        .expect("privacy export retry"));
-        assert!(crate::services::privacy_request_worker_service::claim_next_at(
-            &privacy_admin,
-            "privacy-retry-too-early",
-            100_031,
-            5,
-        )
-        .await
-        .expect("privacy retry delay")
-        .is_none());
+        assert!(
+            !crate::services::privacy_request_worker_service::complete_at(
+                &privacy_admin,
+                export_claim.id,
+                &export_claim.claim_key,
+                100_027,
+                &deletion_digest,
+            )
+            .await
+            .expect("old privacy claim token rejection")
+        );
+        assert!(
+            crate::services::privacy_request_worker_service::fail_at(
+                &privacy_admin,
+                recovered.id,
+                &recovered.claim_key,
+                "export-adapter-unavailable",
+                100_027,
+                5,
+                3,
+            )
+            .await
+            .expect("privacy export retry")
+        );
+        assert!(
+            crate::services::privacy_request_worker_service::claim_next_at(
+                &privacy_admin,
+                "privacy-retry-too-early",
+                100_031,
+                5,
+            )
+            .await
+            .expect("privacy retry delay")
+            .is_none()
+        );
         let final_claim = crate::services::privacy_request_worker_service::claim_next_at(
             &privacy_admin,
             "privacy-export-claim-3",
@@ -2765,17 +3011,19 @@ mod tests {
         .expect("privacy final claim")
         .expect("due privacy retry");
         assert_eq!(final_claim.attempts, 3);
-        assert!(crate::services::privacy_request_worker_service::fail_at(
-            &privacy_admin,
-            final_claim.id,
-            &final_claim.claim_key,
-            "export-adapter-unavailable",
-            100_033,
-            0,
-            3,
-        )
-        .await
-        .expect("privacy dead-letter transition"));
+        assert!(
+            crate::services::privacy_request_worker_service::fail_at(
+                &privacy_admin,
+                final_claim.id,
+                &final_claim.claim_key,
+                "export-adapter-unavailable",
+                100_033,
+                0,
+                3,
+            )
+            .await
+            .expect("privacy dead-letter transition")
+        );
         let privacy_delivery_states = rullst::db::sqlx::query_as::<_, (String, i32, String, String, i32)>(
             "SELECT status, attempts, last_error_code, result_digest, processed_by_user_id FROM privacy_requests WHERE request_key = ?",
         )
@@ -2800,7 +3048,10 @@ mod tests {
         .fetch_one(Orm::pool().expect("Academy pool"))
         .await
         .expect("completed retention delivery state");
-        assert_eq!(completed_retention, ("completed".to_string(), deletion_digest, 1));
+        assert_eq!(
+            completed_retention,
+            ("completed".to_string(), deletion_digest, 1)
+        );
 
         rullst::db::sqlx::query(
             "INSERT INTO privacy_requests (request_key, school_id, subject_user_id, requested_by_user_id, request_kind, status, attempts, claim_key, claim_expires_at_epoch, available_at_epoch, processed_by_user_id, last_error_code, requested_at_epoch, completed_at_epoch, result_digest, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
@@ -2823,15 +3074,17 @@ mod tests {
         .execute(Orm::pool().expect("Academy pool"))
         .await
         .expect("hard-limit privacy request fixture");
-        assert!(crate::services::privacy_request_worker_service::claim_next_at(
-            &privacy_admin,
-            "privacy-hard-limit-recovery",
-            100_041,
-            5,
-        )
-        .await
-        .expect("hard-limit recovery poll")
-        .is_none());
+        assert!(
+            crate::services::privacy_request_worker_service::claim_next_at(
+                &privacy_admin,
+                "privacy-hard-limit-recovery",
+                100_041,
+                5,
+            )
+            .await
+            .expect("hard-limit recovery poll")
+            .is_none()
+        );
         let hard_limit_state = rullst::db::sqlx::query_as::<_, (String, i32, String, i32)>(
             "SELECT status, attempts, last_error_code, processed_by_user_id FROM privacy_requests WHERE request_key = ?",
         )
@@ -2976,26 +3229,24 @@ mod tests {
         assert_eq!(catalog_courses.len(), 1);
         assert_eq!(catalog_courses[0].id, 1);
 
-        let (_, _, cross_category_courses) =
-            crate::controllers::lms_controller::search_courses(
-                &crate::controllers::lms_controller::CatalogQuery {
-                    q: Some("Rust".to_string()),
-                    category: Some(2),
-                },
-            )
-            .await
-            .expect("category-bound catalog search");
+        let (_, _, cross_category_courses) = crate::controllers::lms_controller::search_courses(
+            &crate::controllers::lms_controller::CatalogQuery {
+                q: Some("Rust".to_string()),
+                category: Some(2),
+            },
+        )
+        .await
+        .expect("category-bound catalog search");
         assert!(cross_category_courses.is_empty());
 
-        let (_, _, injection_shaped_courses) =
-            crate::controllers::lms_controller::search_courses(
-                &crate::controllers::lms_controller::CatalogQuery {
-                    q: Some("Rust' OR 1=1 --".to_string()),
-                    category: None,
-                },
-            )
-            .await
-            .expect("injection-shaped search remains a bound value");
+        let (_, _, injection_shaped_courses) = crate::controllers::lms_controller::search_courses(
+            &crate::controllers::lms_controller::CatalogQuery {
+                q: Some("Rust' OR 1=1 --".to_string()),
+                category: None,
+            },
+        )
+        .await
+        .expect("injection-shaped search remains a bound value");
         assert!(injection_shaped_courses.is_empty());
         assert!(matches!(
             crate::controllers::lms_controller::normalize_catalog_query(
@@ -3029,10 +3280,20 @@ mod tests {
         assert!(!rendered_catalog.contains("<iframe"));
 
         let youtube = crate::pages::lms::lesson_player_page(
-            "Rust lesson", "youtube", "https://www.youtube.com/embed/5C_HPTJg5ek", "",
-            "Read the lesson transcript without contacting YouTube.", "en", 1, 1, 0,
-            "csrf-token", "video-consent-key", "player-csp-nonce",
-        ).expect("YouTube placeholder");
+            "Rust lesson",
+            "youtube",
+            "https://www.youtube.com/embed/5C_HPTJg5ek",
+            "",
+            "Read the lesson transcript without contacting YouTube.",
+            "en",
+            1,
+            1,
+            0,
+            "csrf-token",
+            "video-consent-key",
+            "player-csp-nonce",
+        )
+        .expect("YouTube placeholder");
         assert!(youtube.contains("data-video-src="));
         assert!(youtube.contains("Load YouTube video"));
         assert!(!youtube.contains("<iframe"));
@@ -3184,7 +3445,10 @@ mod tests {
             ),
         )
         .await;
-        assert_eq!(denied_activity.status(), rullst::server::StatusCode::FORBIDDEN);
+        assert_eq!(
+            denied_activity.status(),
+            rullst::server::StatusCode::FORBIDDEN
+        );
         let activity_payload = || {
             rullst::server::Json(
                 crate::controllers::activity_controller::SingleChoicePayload {
@@ -3221,7 +3485,10 @@ mod tests {
             ),
         )
         .await;
-        assert_eq!(conflicting_activity.status(), rullst::server::StatusCode::CONFLICT);
+        assert_eq!(
+            conflicting_activity.status(),
+            rullst::server::StatusCode::CONFLICT
+        );
         let (http_attempts, http_scores, http_events) =
             rullst::db::sqlx::query_as::<_, (i64, i64, i64)>(
                 "SELECT (SELECT COUNT(*) FROM activity_attempts WHERE attempt_key = ?), (SELECT COUNT(*) FROM score_events WHERE idempotency_key = ?), (SELECT COUNT(*) FROM academy_outbox WHERE event_key = ?)",
@@ -3255,14 +3522,13 @@ mod tests {
                 },
             )
         };
-        let matching_response =
-            crate::controllers::activity_matching_controller::submit(
-                rullst::server::Path(5),
-                rullst::server::Extension(7),
-                rullst::server::Extension(learner.clone()),
-                matching_payload(),
-            )
-            .await;
+        let matching_response = crate::controllers::activity_matching_controller::submit(
+            rullst::server::Path(5),
+            rullst::server::Extension(7),
+            rullst::server::Extension(learner.clone()),
+            matching_payload(),
+        )
+        .await;
         assert_eq!(matching_response.status(), rullst::server::StatusCode::OK);
         let matching_replay = crate::controllers::activity_matching_controller::submit(
             rullst::server::Path(5),
@@ -3272,32 +3538,31 @@ mod tests {
         )
         .await;
         assert_eq!(matching_replay.status(), rullst::server::StatusCode::OK);
-        let conflicting_matching =
-            crate::controllers::activity_matching_controller::submit(
-                rullst::server::Path(5),
-                rullst::server::Extension(7),
-                rullst::server::Extension(learner.clone()),
-                rullst::server::Json(
-                    crate::controllers::activity_matching_controller::MatchingPayload {
-                        attempt_key: "matching-http-1".to_string(),
-                        pairs: vec![
-                            crate::controllers::activity_matching_controller::MatchingPairPayload {
-                                left_id: 1,
-                                right_id: 12,
-                            },
-                            crate::controllers::activity_matching_controller::MatchingPairPayload {
-                                left_id: 2,
-                                right_id: 11,
-                            },
-                            crate::controllers::activity_matching_controller::MatchingPairPayload {
-                                left_id: 3,
-                                right_id: 13,
-                            },
-                        ],
-                    },
-                ),
-            )
-            .await;
+        let conflicting_matching = crate::controllers::activity_matching_controller::submit(
+            rullst::server::Path(5),
+            rullst::server::Extension(7),
+            rullst::server::Extension(learner.clone()),
+            rullst::server::Json(
+                crate::controllers::activity_matching_controller::MatchingPayload {
+                    attempt_key: "matching-http-1".to_string(),
+                    pairs: vec![
+                        crate::controllers::activity_matching_controller::MatchingPairPayload {
+                            left_id: 1,
+                            right_id: 12,
+                        },
+                        crate::controllers::activity_matching_controller::MatchingPairPayload {
+                            left_id: 2,
+                            right_id: 11,
+                        },
+                        crate::controllers::activity_matching_controller::MatchingPairPayload {
+                            left_id: 3,
+                            right_id: 13,
+                        },
+                    ],
+                },
+            ),
+        )
+        .await;
         assert_eq!(
             conflicting_matching.status(),
             rullst::server::StatusCode::CONFLICT
@@ -3343,7 +3608,10 @@ mod tests {
             .fetch_one(Orm::pool().expect("Academy pool"))
             .await
             .expect("HTTP matching transaction evidence");
-        assert_eq!((matching_attempts, matching_scores, matching_events), (1, 1, 1));
+        assert_eq!(
+            (matching_attempts, matching_scores, matching_events),
+            (1, 1, 1)
+        );
 
         let typed_payload = |answer: &str| {
             rullst::server::Json(
@@ -3427,7 +3695,10 @@ mod tests {
             .fetch_one(Orm::pool().expect("Academy pool"))
             .await
             .expect("durable spaced-review state");
-        assert_eq!((review_state_count, repetition_count, lapse_count), (3, 5, 0));
+        assert_eq!(
+            (review_state_count, repetition_count, lapse_count),
+            (3, 5, 0)
+        );
         let due = due_reviews_at(&learner, 7, 2_000_000_000, 10)
             .await
             .expect("future due-review queue");
@@ -3467,12 +3738,8 @@ mod tests {
         .await;
         assert_eq!(due_http.status(), rullst::server::StatusCode::OK);
 
-        let expected_completion_key = format!(
-            "course-completed:22:{}",
-            scheduler_draft.id,
-        );
-        let expected_revocation_key =
-            "certificate-revoked:certificate-revoke-22".to_string();
+        let expected_completion_key = format!("course-completed:22:{}", scheduler_draft.id,);
+        let expected_revocation_key = "certificate-revoked:certificate-revoke-22".to_string();
         let mut completion_delivered = false;
         let mut revocation_delivered = false;
         for attempt in 0_i64..32 {

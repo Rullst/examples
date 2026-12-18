@@ -1,6 +1,19 @@
 use super::{ScoreError, ScoreSubmission};
 
-type StoredAttempt = (i32, i32, i32, String, String, String, String, i32, i32, i64, i64, String);
+type StoredAttempt = (
+    i32,
+    i32,
+    i32,
+    String,
+    String,
+    String,
+    String,
+    i32,
+    i32,
+    i64,
+    i64,
+    String,
+);
 
 fn exact(existing: &StoredAttempt, actor_user_id: i32, value: &ScoreSubmission) -> bool {
     existing.0 == value.activity_id
@@ -21,9 +34,15 @@ async fn load_locked(
     value: &ScoreSubmission,
 ) -> Result<Option<StoredAttempt>, ScoreError> {
     let sql = match driver {
-        "postgres" => "SELECT activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256 FROM activity_attempts WHERE subject_user_id = $1 AND activity_id = $2 AND attempt_key = $3 FOR UPDATE",
-        "mysql" => "SELECT activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256 FROM activity_attempts WHERE subject_user_id = ? AND activity_id = ? AND attempt_key = ? FOR UPDATE",
-        _ => "SELECT activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256 FROM activity_attempts WHERE subject_user_id = ? AND activity_id = ? AND attempt_key = ?",
+        "postgres" => {
+            "SELECT activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256 FROM activity_attempts WHERE subject_user_id = $1 AND activity_id = $2 AND attempt_key = $3 FOR UPDATE"
+        }
+        "mysql" => {
+            "SELECT activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256 FROM activity_attempts WHERE subject_user_id = ? AND activity_id = ? AND attempt_key = ? FOR UPDATE"
+        }
+        _ => {
+            "SELECT activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256 FROM activity_attempts WHERE subject_user_id = ? AND activity_id = ? AND attempt_key = ?"
+        }
     };
     rullst::db::sqlx::query_as::<_, StoredAttempt>(sql)
         .bind(value.subject_user_id)
@@ -48,9 +67,15 @@ pub(super) async fn persist_activity_attempt(
         };
     }
     let sql = match driver {
-        "postgres" => "INSERT INTO activity_attempts (attempt_key, activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
-        "mysql" => "INSERT IGNORE INTO activity_attempts (attempt_key, activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-        _ => "INSERT INTO activity_attempts (attempt_key, activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING",
+        "postgres" => {
+            "INSERT INTO activity_attempts (attempt_key, activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
+        }
+        "mysql" => {
+            "INSERT IGNORE INTO activity_attempts (attempt_key, activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        }
+        _ => {
+            "INSERT INTO activity_attempts (attempt_key, activity_id, actor_user_id, subject_user_id, activity_kind, ruleset_version, state_json, submission_key, points, max_score, started_at_epoch, finished_at_epoch, evidence_sha256, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING"
+        }
     };
     let inserted = rullst::db::sqlx::query(sql)
         .bind(&value.attempt_key)

@@ -21,16 +21,48 @@ pub struct ScoreCorrection {
 }
 
 impl NexusModel for ScoreCorrection {
-    fn nexus_table() -> &'static str { "score_corrections" }
-    fn nexus_label() -> &'static str { "Score Corrections" }
-    fn nexus_icon() -> &'static str { "🛡️" }
+    fn nexus_table() -> &'static str {
+        "score_corrections"
+    }
+    fn nexus_label() -> &'static str {
+        "Score Corrections"
+    }
+    fn nexus_icon() -> &'static str {
+        "🛡️"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
             FieldMeta::new("correction_key", "Correction Key", FieldKind::Text).readonly(),
-            FieldMeta::new("actor_user_id", "Administrator", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
-            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
-            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new(
+                "actor_user_id",
+                "Administrator",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
+            FieldMeta::new(
+                "subject_user_id",
+                "Learner",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
+            FieldMeta::new(
+                "course_id",
+                "Course",
+                FieldKind::ForeignKey {
+                    table: "courses",
+                    label_col: "title",
+                },
+            )
+            .readonly(),
             FieldMeta::new("season_key", "Season", FieldKind::Text).readonly(),
             FieldMeta::new("previous_score", "Previous Score", FieldKind::Number).readonly(),
             FieldMeta::new("corrected_score", "Corrected Score", FieldKind::Number).readonly(),

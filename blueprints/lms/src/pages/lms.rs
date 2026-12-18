@@ -122,7 +122,7 @@ pub fn index_page(
                             <p class="sub">"Explore a learning platform powered by the Rullst framework."</p>
                         </div>
                         <nav class="actions" aria-label="Developer tools">
-                            <a class="button secondary" href="/apps" style="border-color:#10b981;color:#34d399">"📱 Apps & PWA"</a>
+                            <a class="button secondary" href="/apps" style="border-color:#10b981;color:#34d399">"📱 Install Web App"</a>
                             <a class="button secondary" href="/login">"Login"</a>
                             <a class="button secondary" href="/nexus">"🛡️ Nexus Admin"</a>
                             <a class="button secondary" href="/studio">"🚀 Studio Cockpit"</a>

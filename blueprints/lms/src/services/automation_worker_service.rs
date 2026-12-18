@@ -8,8 +8,15 @@ use crate::services::outbox_service::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AutomationWorkerOutcome {
     Idle,
-    Delivered { event_key: String, planned_actions: usize },
-    Failed { event_key: String, dead_lettered: bool, reason: &'static str },
+    Delivered {
+        event_key: String,
+        planned_actions: usize,
+    },
+    Failed {
+        event_key: String,
+        dead_lettered: bool,
+        reason: &'static str,
+    },
 }
 
 #[derive(Debug)]
@@ -26,7 +33,9 @@ impl std::fmt::Display for AutomationWorkerError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Outbox(error) => write!(formatter, "automation worker outbox error: {error}"),
-            Self::ClaimLost => formatter.write_str("automation worker no longer holds the exact claim"),
+            Self::ClaimLost => {
+                formatter.write_str("automation worker no longer holds the exact claim")
+            }
             Self::InvalidPolicy => formatter.write_str("automation worker retry policy is invalid"),
             Self::Clock => formatter.write_str("system clock is before the Unix epoch"),
             Self::NoRuntime => formatter.write_str("automation worker requires a Tokio runtime"),
@@ -38,7 +47,9 @@ impl std::fmt::Display for AutomationWorkerError {
 impl std::error::Error for AutomationWorkerError {}
 
 impl From<OutboxError> for AutomationWorkerError {
-    fn from(error: OutboxError) -> Self { Self::Outbox(error) }
+    fn from(error: OutboxError) -> Self {
+        Self::Outbox(error)
+    }
 }
 
 fn unix_now() -> Result<i64, AutomationWorkerError> {
@@ -92,7 +103,9 @@ impl AutomationWorkerHandle {
     pub async fn shutdown(mut self) -> Result<AutomationWorkerMetrics, AutomationWorkerError> {
         let _ = self.shutdown.send(true);
         let Some(task) = self.task.take() else {
-            return Err(AutomationWorkerError::Task("worker task missing".to_string()));
+            return Err(AutomationWorkerError::Task(
+                "worker task missing".to_string(),
+            ));
         };
         task.await
             .map_err(|error| AutomationWorkerError::Task(error.to_string()))?
@@ -183,9 +196,9 @@ async fn run_loop(
 fn valid_key(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
-        })
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.'))
 }
 
 pub async fn run_once(
@@ -271,8 +284,12 @@ async fn process_claimed(event: &ClaimedOutboxEvent) -> Result<usize, &'static s
     }
     let driver = rullst::db::Orm::driver().map_err(|_| "database driver unavailable")?;
     let rules_sql = match driver {
-        "postgres" => "SELECT id, enabled, trigger_kind, action_kind, config_json FROM automation_rules WHERE school_id = $1 AND enabled = $2 AND trigger_kind = $3 ORDER BY id ASC",
-        _ => "SELECT id, enabled, trigger_kind, action_kind, config_json FROM automation_rules WHERE school_id = ? AND enabled = ? AND trigger_kind = ? ORDER BY id ASC",
+        "postgres" => {
+            "SELECT id, enabled, trigger_kind, action_kind, config_json FROM automation_rules WHERE school_id = $1 AND enabled = $2 AND trigger_kind = $3 ORDER BY id ASC"
+        }
+        _ => {
+            "SELECT id, enabled, trigger_kind, action_kind, config_json FROM automation_rules WHERE school_id = ? AND enabled = ? AND trigger_kind = ? ORDER BY id ASC"
+        }
     };
     let rows = rullst::db::sqlx::query_as::<_, (i32, i32, String, String, String)>(rules_sql)
         .bind(event.school_id)

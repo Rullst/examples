@@ -20,19 +20,51 @@ pub struct CourseVersion {
 }
 
 impl NexusModel for CourseVersion {
-    fn nexus_table() -> &'static str { "course_versions" }
-    fn nexus_label() -> &'static str { "Course Versions" }
-    fn nexus_icon() -> &'static str { "📚" }
+    fn nexus_table() -> &'static str {
+        "course_versions"
+    }
+    fn nexus_label() -> &'static str {
+        "Course Versions"
+    }
+    fn nexus_icon() -> &'static str {
+        "📚"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
-            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
+            FieldMeta::new(
+                "course_id",
+                "Course",
+                FieldKind::ForeignKey {
+                    table: "courses",
+                    label_col: "title",
+                },
+            )
+            .readonly(),
             FieldMeta::new("version_key", "Version Key", FieldKind::Text).readonly(),
             FieldMeta::new("revision", "Revision", FieldKind::Number).readonly(),
             FieldMeta::new("status", "State", FieldKind::Text).readonly(),
             FieldMeta::new("content_json", "Immutable Snapshot", FieldKind::Json).readonly(),
-            FieldMeta::new("authored_by", "Author", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
-            FieldMeta::new("reviewed_by", "Reviewer", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new(
+                "authored_by",
+                "Author",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
+            FieldMeta::new(
+                "reviewed_by",
+                "Reviewer",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
             FieldMeta::new("scheduled_at_epoch", "Scheduled Epoch", FieldKind::Number).readonly(),
             FieldMeta::new("published_at_epoch", "Published Epoch", FieldKind::Number).readonly(),
         ]

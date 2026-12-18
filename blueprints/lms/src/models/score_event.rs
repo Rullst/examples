@@ -24,19 +24,59 @@ pub struct ScoreEvent {
 }
 
 impl NexusModel for ScoreEvent {
-    fn nexus_table() -> &'static str { "score_events" }
-    fn nexus_label() -> &'static str { "Score Events" }
-    fn nexus_icon() -> &'static str { "🧾" }
+    fn nexus_table() -> &'static str {
+        "score_events"
+    }
+    fn nexus_label() -> &'static str {
+        "Score Events"
+    }
+    fn nexus_icon() -> &'static str {
+        "🧾"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
             FieldMeta::new("idempotency_key", "Idempotency Key", FieldKind::Text).readonly(),
             FieldMeta::new("schema_version", "Schema Version", FieldKind::Number).readonly(),
             FieldMeta::new("origin", "Origin", FieldKind::Text).readonly(),
-            FieldMeta::new("actor_user_id", "Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
-            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
-            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
-            FieldMeta::new("activity_id", "Activity", FieldKind::ForeignKey { table: "activities", label_col: "title" }).readonly(),
+            FieldMeta::new(
+                "actor_user_id",
+                "Actor",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
+            FieldMeta::new(
+                "subject_user_id",
+                "Learner",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
+            FieldMeta::new(
+                "course_id",
+                "Course",
+                FieldKind::ForeignKey {
+                    table: "courses",
+                    label_col: "title",
+                },
+            )
+            .readonly(),
+            FieldMeta::new(
+                "activity_id",
+                "Activity",
+                FieldKind::ForeignKey {
+                    table: "activities",
+                    label_col: "title",
+                },
+            )
+            .readonly(),
             FieldMeta::new("attempt_key", "Attempt", FieldKind::Text).readonly(),
             FieldMeta::new("points", "Points", FieldKind::Number).readonly(),
             FieldMeta::new("max_score", "Maximum Score", FieldKind::Number).readonly(),

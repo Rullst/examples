@@ -16,13 +16,28 @@ pub struct QuizQuestion {
 }
 
 impl NexusModel for QuizQuestion {
-    fn nexus_table() -> &'static str { "quiz_questions" }
-    fn nexus_label() -> &'static str { "Quiz Questions" }
-    fn nexus_icon() -> &'static str { "❓" }
+    fn nexus_table() -> &'static str {
+        "quiz_questions"
+    }
+    fn nexus_label() -> &'static str {
+        "Quiz Questions"
+    }
+    fn nexus_icon() -> &'static str {
+        "❓"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
-            FieldMeta::new("quiz_id", "Quiz", FieldKind::ForeignKey { table: "quizzes", label_col: "title" }),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
+            FieldMeta::new(
+                "quiz_id",
+                "Quiz",
+                FieldKind::ForeignKey {
+                    table: "quizzes",
+                    label_col: "title",
+                },
+            ),
             FieldMeta::new("prompt", "Prompt", FieldKind::Textarea),
             FieldMeta::new("position", "Position", FieldKind::Number),
             FieldMeta::new("points", "Points", FieldKind::Number),

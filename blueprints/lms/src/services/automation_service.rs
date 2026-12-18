@@ -42,7 +42,10 @@ impl std::fmt::Display for AutomationError {
         match self {
             Self::InvalidField(field) => write!(formatter, "invalid automation field: {field}"),
             Self::UnsupportedSchemaVersion(version) => {
-                write!(formatter, "unsupported automation schema version: {version}")
+                write!(
+                    formatter,
+                    "unsupported automation schema version: {version}"
+                )
             }
             Self::UnsupportedAction(action) => {
                 write!(formatter, "unsupported automation action: {action}")
@@ -109,7 +112,9 @@ pub fn plan_score_automations(
         let config: AwardAchievementV1 =
             serde_json::from_str(&rule.config_json).map_err(AutomationError::InvalidJson)?;
         if config.schema_version != AUTOMATION_SCHEMA_VERSION {
-            return Err(AutomationError::UnsupportedSchemaVersion(config.schema_version));
+            return Err(AutomationError::UnsupportedSchemaVersion(
+                config.schema_version,
+            ));
         }
         if !valid_key(&config.achievement_code, 64)
             || config.minimum_score < 0
@@ -136,7 +141,9 @@ pub fn plan_score_automations(
 
 fn validate_event(event: &ScoreRecordedV2) -> Result<(), AutomationError> {
     if event.schema_version != SCORE_RECORDED_SCHEMA_VERSION {
-        return Err(AutomationError::UnsupportedSchemaVersion(event.schema_version));
+        return Err(AutomationError::UnsupportedSchemaVersion(
+            event.schema_version,
+        ));
     }
     for (field, value, maximum) in [
         ("idempotency_key", event.idempotency_key.as_str(), 128),
@@ -198,7 +205,8 @@ mod tests {
             "ruleset_version": "rules-v1",
             "season_key": "season-2026",
             "evidence_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        }).to_string()
+        })
+        .to_string()
     }
 
     fn event(points: i32) -> String {
@@ -215,18 +223,16 @@ mod tests {
                 "schema_version": 1,
                 "achievement_code": "memory-guardian",
                 "minimum_score": 80,
-            }).to_string(),
+            })
+            .to_string(),
         }
     }
 
     #[test]
     fn planning_is_deterministic_idempotency_keyed_and_side_effect_free() {
-        let plans = plan_score_automations(
-            "score:event-1",
-            "score_recorded",
-            &event(80),
-            &[rule()],
-        ).expect("automation plan");
+        let plans =
+            plan_score_automations("score:event-1", "score_recorded", &event(80), &[rule()])
+                .expect("automation plan");
         assert_eq!(plans.len(), 1);
         assert_eq!(plans[0].execution_key, "automation:4:score:event-1");
         assert_eq!(plans[0].source_event_key, "score:event-1");
@@ -238,12 +244,11 @@ mod tests {
                 achievement_code: "memory-guardian".to_string(),
             }
         );
-        assert!(plan_score_automations(
-            "score:event-1",
-            "score_recorded",
-            &event(79),
-            &[rule()],
-        ).expect("below-threshold plan").is_empty());
+        assert!(
+            plan_score_automations("score:event-1", "score_recorded", &event(79), &[rule()],)
+                .expect("below-threshold plan")
+                .is_empty()
+        );
     }
 
     #[test]

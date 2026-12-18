@@ -1,5 +1,5 @@
-use rullst::db::schema::{Schema, Migration};
 use rullst::db::async_trait;
+use rullst::db::schema::{Migration, Schema};
 
 pub struct MigrationImpl;
 
@@ -14,7 +14,8 @@ impl Migration for MigrationImpl {
             table.id();
             table.string("name").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
         Schema::create("courses", |table| {
             table.id();
             table.integer("category_id").not_null();
@@ -22,7 +23,8 @@ impl Migration for MigrationImpl {
             table.string("description").not_null();
             table.string("thumbnail").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
         Schema::create("course_modules", |table| {
             table.id();
             table.integer("course_id").not_null();
@@ -30,7 +32,8 @@ impl Migration for MigrationImpl {
             table.integer("position").not_null();
             table.string("status").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
         Schema::create("lessons", |table| {
             table.id();
             table.integer("course_id").not_null();
@@ -43,13 +46,16 @@ impl Migration for MigrationImpl {
             table.string("language_tag").not_null();
             table.integer("duration").not_null(); // in minutes
             table.timestamps();
-        }).await?;
+        })
+        .await?;
         let pool = rullst::db::Orm::pool()?;
         rullst::db::sqlx::query(
             "INSERT INTO categories (id, name) VALUES
              (1, 'Backend & Systems'),
-             (2, 'Web Development')"
-        ).execute(pool).await?;
+             (2, 'Web Development')",
+        )
+        .execute(pool)
+        .await?;
         rullst::db::sqlx::query(
             "INSERT INTO courses (id, category_id, title, description, thumbnail) VALUES
              (1, 1, 'Rust Advanced Systems Programming', 'Master threads, concurrency, async, and high-performance design.', 'https://images.unsplash.com/photo-1607799279861-4dd421887fb3?q=80&w=300'),
@@ -58,8 +64,10 @@ impl Migration for MigrationImpl {
         rullst::db::sqlx::query(
             "INSERT INTO course_modules (id, course_id, title, position, status) VALUES
              (1, 1, 'Safe Systems Foundations', 1, 'published'),
-             (2, 2, 'Rullst Web Foundations', 1, 'published')"
-        ).execute(pool).await?;
+             (2, 2, 'Rullst Web Foundations', 1, 'published')",
+        )
+        .execute(pool)
+        .await?;
         // Seed Lessons
         rullst::db::sqlx::query(
             "INSERT INTO lessons (id, course_id, module_id, title, media_kind, media_url, captions_url, transcript, language_tag, duration) VALUES

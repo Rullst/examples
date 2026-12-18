@@ -28,14 +28,38 @@ impl Enrollment {
 }
 
 impl NexusModel for Enrollment {
-    fn nexus_table() -> &'static str { "enrollments" }
-    fn nexus_label() -> &'static str { "Enrollments" }
-    fn nexus_icon() -> &'static str { "🎓" }
+    fn nexus_table() -> &'static str {
+        "enrollments"
+    }
+    fn nexus_label() -> &'static str {
+        "Enrollments"
+    }
+    fn nexus_icon() -> &'static str {
+        "🎓"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
-            FieldMeta::new("user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
-            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
+            FieldMeta::new(
+                "user_id",
+                "Learner",
+                FieldKind::ForeignKey {
+                    table: "users",
+                    label_col: "email",
+                },
+            )
+            .readonly(),
+            FieldMeta::new(
+                "course_id",
+                "Course",
+                FieldKind::ForeignKey {
+                    table: "courses",
+                    label_col: "title",
+                },
+            )
+            .readonly(),
             FieldMeta::new("status", "Status", FieldKind::Text),
             FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
             FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),

@@ -1,6 +1,6 @@
-use rullst::db::{Orm, sqlx};
 use rullst::db::async_trait;
 use rullst::db::schema::{Migration, Schema};
+use rullst::db::{Orm, sqlx};
 
 pub struct MigrationImpl;
 
@@ -23,7 +23,8 @@ impl Migration for MigrationImpl {
             table.string("season_key").not_null();
             table.string("status").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("quiz_questions", |table| {
             table.id();
@@ -33,7 +34,8 @@ impl Migration for MigrationImpl {
             table.integer("points").not_null();
             table.boolean("enabled").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("quiz_options", |table| {
             table.id();
@@ -42,7 +44,8 @@ impl Migration for MigrationImpl {
             table.integer("position").not_null();
             table.boolean("is_correct").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("quiz_attempts", |table| {
             table.id();
@@ -57,7 +60,8 @@ impl Migration for MigrationImpl {
             table.integer("max_points").not_null();
             table.big_integer("graded_at_epoch").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("quiz_attempt_sessions", |table| {
             table.id();
@@ -71,7 +75,8 @@ impl Migration for MigrationImpl {
             table.big_integer("expires_at_epoch").not_null();
             table.string("presentation_json").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("quiz_answers", |table| {
             table.id();
@@ -81,7 +86,8 @@ impl Migration for MigrationImpl {
             table.boolean("correct").not_null();
             table.integer("points_awarded").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("activities", |table| {
             table.id();
@@ -94,7 +100,8 @@ impl Migration for MigrationImpl {
             table.string("evidence_sha256").not_null();
             table.string("config_json").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("activity_attempts", |table| {
             table.id();
@@ -112,7 +119,8 @@ impl Migration for MigrationImpl {
             table.big_integer("finished_at_epoch").not_null();
             table.string("evidence_sha256").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("activity_review_policies", |table| {
             table.id();
@@ -124,7 +132,8 @@ impl Migration for MigrationImpl {
             table.big_integer("maximum_interval_seconds").not_null();
             table.integer("enabled").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("activity_review_states", |table| {
             table.id();
@@ -143,7 +152,8 @@ impl Migration for MigrationImpl {
             table.integer("last_max_score").not_null();
             table.big_integer("last_reviewed_at_epoch").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("achievements", |table| {
             table.id();
@@ -153,7 +163,8 @@ impl Migration for MigrationImpl {
             table.integer("xp_reward").not_null();
             table.boolean("enabled").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("leaderboard_entries", |table| {
             table.id();
@@ -162,7 +173,8 @@ impl Migration for MigrationImpl {
             table.string("season_key").not_null();
             table.integer("score").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("automation_rules", |table| {
             table.id();
@@ -173,7 +185,8 @@ impl Migration for MigrationImpl {
             table.string("config_json").not_null();
             table.boolean("enabled").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("user_achievements", |table| {
             table.id();
@@ -184,7 +197,8 @@ impl Migration for MigrationImpl {
             table.integer("awarded_by_user_id").not_null();
             table.string("awarded_at").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("automation_executions", |table| {
             table.id();
@@ -197,7 +211,8 @@ impl Migration for MigrationImpl {
             table.string("action_kind").not_null();
             table.string("outcome").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("score_events", |table| {
             table.id();
@@ -215,7 +230,8 @@ impl Migration for MigrationImpl {
             table.string("ruleset_version").not_null();
             table.string("evidence_sha256").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("score_corrections", |table| {
             table.id();
@@ -230,7 +246,8 @@ impl Migration for MigrationImpl {
             table.string("ruleset_version").not_null();
             table.string("occurred_at").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         Schema::create("academy_outbox", |table| {
             table.id();
@@ -248,7 +265,8 @@ impl Migration for MigrationImpl {
             table.big_integer("available_at_epoch").not_null();
             table.big_integer("claim_expires_at_epoch").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
 
         let pool = Orm::pool()?;
         for statement in [
@@ -284,7 +302,9 @@ impl Migration for MigrationImpl {
             "CREATE INDEX academy_outbox_delivery_idx ON academy_outbox(status, available_at_epoch, claim_expires_at_epoch)",
             "CREATE INDEX academy_outbox_school_delivery_idx ON academy_outbox(school_id, status, available_at_epoch)",
         ] {
-            sqlx::query(sqlx::AssertSqlSafe(statement)).execute(pool).await?;
+            sqlx::query(sqlx::AssertSqlSafe(statement))
+                .execute(pool)
+                .await?;
         }
 
         for fixture in [
@@ -309,7 +329,9 @@ impl Migration for MigrationImpl {
             "INSERT INTO automation_rules (id, school_id, name, trigger_kind, action_kind, config_json, enabled) VALUES (1, 1, 'Award Memory Guardian', 'score_recorded', 'award_achievement', '{\"schema_version\":1,\"achievement_code\":\"memory-guardian\",\"minimum_score\":80}', 1)",
             "INSERT INTO automation_rules (id, school_id, name, trigger_kind, action_kind, config_json, enabled) VALUES (2, 2, 'Rival Memory Guardian', 'score_recorded', 'award_achievement', '{\"schema_version\":1,\"achievement_code\":\"memory-guardian\",\"minimum_score\":80}', 1)",
         ] {
-            sqlx::query(sqlx::AssertSqlSafe(fixture)).execute(pool).await?;
+            sqlx::query(sqlx::AssertSqlSafe(fixture))
+                .execute(pool)
+                .await?;
         }
         Ok(())
     }

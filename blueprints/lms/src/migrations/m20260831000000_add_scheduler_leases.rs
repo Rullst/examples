@@ -1,12 +1,14 @@
-use rullst::db::{Orm, sqlx};
 use rullst::db::async_trait;
 use rullst::db::schema::{Migration, Schema};
+use rullst::db::{Orm, sqlx};
 
 pub struct MigrationImpl;
 
 #[async_trait]
 impl Migration for MigrationImpl {
-    fn name(&self) -> &'static str { "m20260831000000_add_scheduler_leases" }
+    fn name(&self) -> &'static str {
+        "m20260831000000_add_scheduler_leases"
+    }
 
     async fn up(&self) -> Result<(), rullst_orm::error::RullstError> {
         Schema::create("scheduler_leases", |table| {
@@ -17,13 +19,16 @@ impl Migration for MigrationImpl {
             table.big_integer("heartbeat_at_epoch").not_null();
             table.big_integer("expires_at_epoch").not_null();
             table.timestamps();
-        }).await?;
+        })
+        .await?;
         let pool = Orm::pool()?;
         for statement in [
             "CREATE UNIQUE INDEX scheduler_leases_key_unique ON scheduler_leases(lease_key)",
             "CREATE INDEX scheduler_leases_expiry_idx ON scheduler_leases(expires_at_epoch)",
         ] {
-            sqlx::query(sqlx::AssertSqlSafe(statement)).execute(pool).await?;
+            sqlx::query(sqlx::AssertSqlSafe(statement))
+                .execute(pool)
+                .await?;
         }
         Ok(())
     }

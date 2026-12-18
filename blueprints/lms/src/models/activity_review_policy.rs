@@ -18,18 +18,50 @@ pub struct ActivityReviewPolicy {
 }
 
 impl NexusModel for ActivityReviewPolicy {
-    fn nexus_table() -> &'static str { "activity_review_policies" }
-    fn nexus_label() -> &'static str { "Activity Review Policies" }
-    fn nexus_icon() -> &'static str { "🧠" }
+    fn nexus_table() -> &'static str {
+        "activity_review_policies"
+    }
+    fn nexus_label() -> &'static str {
+        "Activity Review Policies"
+    }
+    fn nexus_icon() -> &'static str {
+        "🧠"
+    }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
-            FieldMeta::new("activity_id", "Activity", FieldKind::ForeignKey { table: "activities", label_col: "title" }).readonly(),
+            FieldMeta::new("id", "ID", FieldKind::Number)
+                .hidden()
+                .readonly(),
+            FieldMeta::new(
+                "activity_id",
+                "Activity",
+                FieldKind::ForeignKey {
+                    table: "activities",
+                    label_col: "title",
+                },
+            )
+            .readonly(),
             FieldMeta::new("algorithm_version", "Algorithm", FieldKind::Text).readonly(),
-            FieldMeta::new("passing_ratio_milli", "Passing Ratio (‰)", FieldKind::Number),
-            FieldMeta::new("first_interval_seconds", "First Interval", FieldKind::Number),
-            FieldMeta::new("lapse_interval_seconds", "Lapse Interval", FieldKind::Number),
-            FieldMeta::new("maximum_interval_seconds", "Maximum Interval", FieldKind::Number),
+            FieldMeta::new(
+                "passing_ratio_milli",
+                "Passing Ratio (‰)",
+                FieldKind::Number,
+            ),
+            FieldMeta::new(
+                "first_interval_seconds",
+                "First Interval",
+                FieldKind::Number,
+            ),
+            FieldMeta::new(
+                "lapse_interval_seconds",
+                "Lapse Interval",
+                FieldKind::Number,
+            ),
+            FieldMeta::new(
+                "maximum_interval_seconds",
+                "Maximum Interval",
+                FieldKind::Number,
+            ),
             FieldMeta::new("enabled", "Enabled", FieldKind::Boolean),
             FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
             FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),

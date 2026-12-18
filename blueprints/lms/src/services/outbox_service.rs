@@ -76,8 +76,12 @@ pub async fn claim_next_at(
         .await
         .map_err(|error| OutboxError::Database(error.into()))?;
     let select_sql = match driver {
-        "postgres" => "SELECT id FROM academy_outbox WHERE (status = $1 AND available_at_epoch <= $2) OR (status = $3 AND claim_expires_at_epoch <= $4) ORDER BY id ASC LIMIT 1",
-        _ => "SELECT id FROM academy_outbox WHERE (status = ? AND available_at_epoch <= ?) OR (status = ? AND claim_expires_at_epoch <= ?) ORDER BY id ASC LIMIT 1",
+        "postgres" => {
+            "SELECT id FROM academy_outbox WHERE (status = $1 AND available_at_epoch <= $2) OR (status = $3 AND claim_expires_at_epoch <= $4) ORDER BY id ASC LIMIT 1"
+        }
+        _ => {
+            "SELECT id FROM academy_outbox WHERE (status = ? AND available_at_epoch <= ?) OR (status = ? AND claim_expires_at_epoch <= ?) ORDER BY id ASC LIMIT 1"
+        }
     };
     let candidate = rullst::db::sqlx::query_scalar::<_, i32>(select_sql)
         .bind("pending")
@@ -96,8 +100,12 @@ pub async fn claim_next_at(
     };
 
     let update_sql = match driver {
-        "postgres" => "UPDATE academy_outbox SET status = $1, attempts = attempts + 1, claimed_by = $2, claim_key = $3, claim_expires_at_epoch = $4, last_error = $5, updated_at = CURRENT_TIMESTAMP WHERE id = $6 AND ((status = $7 AND available_at_epoch <= $8) OR (status = $9 AND claim_expires_at_epoch <= $10))",
-        _ => "UPDATE academy_outbox SET status = ?, attempts = attempts + 1, claimed_by = ?, claim_key = ?, claim_expires_at_epoch = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND ((status = ? AND available_at_epoch <= ?) OR (status = ? AND claim_expires_at_epoch <= ?))",
+        "postgres" => {
+            "UPDATE academy_outbox SET status = $1, attempts = attempts + 1, claimed_by = $2, claim_key = $3, claim_expires_at_epoch = $4, last_error = $5, updated_at = CURRENT_TIMESTAMP WHERE id = $6 AND ((status = $7 AND available_at_epoch <= $8) OR (status = $9 AND claim_expires_at_epoch <= $10))"
+        }
+        _ => {
+            "UPDATE academy_outbox SET status = ?, attempts = attempts + 1, claimed_by = ?, claim_key = ?, claim_expires_at_epoch = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND ((status = ? AND available_at_epoch <= ?) OR (status = ? AND claim_expires_at_epoch <= ?))"
+        }
     };
     let claimed = rullst::db::sqlx::query(update_sql)
         .bind("processing")
@@ -124,8 +132,12 @@ pub async fn claim_next_at(
     }
 
     let fetch_sql = match driver {
-        "postgres" => "SELECT id, school_id, event_key, event_kind, subject_user_id, payload_json, attempts, claim_key, claim_expires_at_epoch FROM academy_outbox WHERE id = $1 AND status = $2 AND claim_key = $3",
-        _ => "SELECT id, school_id, event_key, event_kind, subject_user_id, payload_json, attempts, claim_key, claim_expires_at_epoch FROM academy_outbox WHERE id = ? AND status = ? AND claim_key = ?",
+        "postgres" => {
+            "SELECT id, school_id, event_key, event_kind, subject_user_id, payload_json, attempts, claim_key, claim_expires_at_epoch FROM academy_outbox WHERE id = $1 AND status = $2 AND claim_key = $3"
+        }
+        _ => {
+            "SELECT id, school_id, event_key, event_kind, subject_user_id, payload_json, attempts, claim_key, claim_expires_at_epoch FROM academy_outbox WHERE id = ? AND status = ? AND claim_key = ?"
+        }
     };
     let event = rullst::db::sqlx::query_as::<_, ClaimedOutboxEvent>(fetch_sql)
         .bind(id)
@@ -185,7 +197,15 @@ pub async fn fail_at(
     let retry_at_epoch = now_epoch_seconds
         .checked_add(retry_delay_seconds)
         .ok_or(OutboxError::InvalidField("retry schedule"))?;
-    transition(id, claim_key, "pending", error, max_attempts, retry_at_epoch).await
+    transition(
+        id,
+        claim_key,
+        "pending",
+        error,
+        max_attempts,
+        retry_at_epoch,
+    )
+    .await
 }
 
 async fn transition(
@@ -202,13 +222,21 @@ async fn transition(
     let driver = rullst::db::Orm::driver()?;
     let sql = if success_status == "delivered" {
         match driver {
-            "postgres" => "UPDATE academy_outbox SET status = $1, claimed_by = $2, claim_key = $3, claim_expires_at_epoch = $4, last_error = $5, updated_at = CURRENT_TIMESTAMP WHERE id = $6 AND status = $7 AND claim_key = $8",
-            _ => "UPDATE academy_outbox SET status = ?, claimed_by = ?, claim_key = ?, claim_expires_at_epoch = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ? AND claim_key = ?",
+            "postgres" => {
+                "UPDATE academy_outbox SET status = $1, claimed_by = $2, claim_key = $3, claim_expires_at_epoch = $4, last_error = $5, updated_at = CURRENT_TIMESTAMP WHERE id = $6 AND status = $7 AND claim_key = $8"
+            }
+            _ => {
+                "UPDATE academy_outbox SET status = ?, claimed_by = ?, claim_key = ?, claim_expires_at_epoch = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ? AND claim_key = ?"
+            }
         }
     } else {
         match driver {
-            "postgres" => "UPDATE academy_outbox SET status = CASE WHEN attempts >= $1 THEN $2 ELSE $3 END, available_at = CURRENT_TIMESTAMP, available_at_epoch = $4, claimed_by = $5, claim_key = $6, claim_expires_at_epoch = $7, last_error = $8, updated_at = CURRENT_TIMESTAMP WHERE id = $9 AND status = $10 AND claim_key = $11",
-            _ => "UPDATE academy_outbox SET status = CASE WHEN attempts >= ? THEN ? ELSE ? END, available_at = CURRENT_TIMESTAMP, available_at_epoch = ?, claimed_by = ?, claim_key = ?, claim_expires_at_epoch = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ? AND claim_key = ?",
+            "postgres" => {
+                "UPDATE academy_outbox SET status = CASE WHEN attempts >= $1 THEN $2 ELSE $3 END, available_at = CURRENT_TIMESTAMP, available_at_epoch = $4, claimed_by = $5, claim_key = $6, claim_expires_at_epoch = $7, last_error = $8, updated_at = CURRENT_TIMESTAMP WHERE id = $9 AND status = $10 AND claim_key = $11"
+            }
+            _ => {
+                "UPDATE academy_outbox SET status = CASE WHEN attempts >= ? THEN ? ELSE ? END, available_at = CURRENT_TIMESTAMP, available_at_epoch = ?, claimed_by = ?, claim_key = ?, claim_expires_at_epoch = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ? AND claim_key = ?"
+            }
         }
     };
     let mut query = rullst::db::sqlx::query(sql);

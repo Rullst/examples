@@ -422,11 +422,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let Ok(pool) = rullst::db::Orm::pool() {
                 if showcase::enabled() {
                     if let Some(existing) = models::user::User::find(100).await?
-                        && existing.email != showcase::DEMO_EMAIL {
-                            return Err(
-                                "Demo account ID is already assigned to another user".into()
-                            );
-                        }
+                        && existing.email != showcase::DEMO_EMAIL
+                    {
+                        return Err("Demo account ID is already assigned to another user".into());
+                    }
                     let demo_hash =
                         rullst::auth::hash_password_async(showcase::DEMO_PASSWORD.to_string())
                             .await?;
