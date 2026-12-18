@@ -5,6 +5,7 @@ pub mod m20260917000004_create_tester_certificates;
 pub mod m20260917000005_add_live_commerce_controls;
 pub mod m20260918000006_add_password_recovery;
 pub mod m20260919000007_add_purchase_confirmation_mail;
+pub mod m20261217000008_keep_text_timestamps;
 
 pub fn get_migrations() -> Vec<Box<dyn rullst::db::schema::Migration>> {
     vec![
@@ -14,5 +15,6 @@ pub fn get_migrations() -> Vec<Box<dyn rullst::db::schema::Migration>> {
         Box::new(m20260917000005_add_live_commerce_controls::MigrationImpl),
         Box::new(m20260918000006_add_password_recovery::MigrationImpl),
         Box::new(m20260919000007_add_purchase_confirmation_mail::MigrationImpl),
+        Box::new(m20261217000008_keep_text_timestamps::MigrationImpl),
     ]
 }
