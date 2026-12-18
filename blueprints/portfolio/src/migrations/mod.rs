@@ -1,9 +1,11 @@
 pub mod m20260701000000_create_portfolio_tables;
 pub mod m20260919000000_refresh_showcase;
+pub mod m20261217000000_update_showcase_versions;
 
 pub fn get_migrations() -> Vec<Box<dyn rullst::db::schema::Migration>> {
     vec![
         Box::new(m20260701000000_create_portfolio_tables::CreatePortfolioTables),
         Box::new(m20260919000000_refresh_showcase::RefreshShowcase),
+        Box::new(m20261217000000_update_showcase_versions::UpdateShowcaseVersions),
     ]
 }
