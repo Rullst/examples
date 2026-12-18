@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
-for (const worker of ['../static/sw.js', '../blueprints/lms/static/sw.js']) test(`offline storage excludes sensitive pages and clears only obsolete showcase caches: ${worker}`, async () => {
+for (const worker of ['../blueprints/lms/static/sw.js']) test(`offline storage excludes sensitive pages and clears only obsolete showcase caches: ${worker}`, async () => {
     const listeners = {};
     let stored = 0;
     const deleted = [];

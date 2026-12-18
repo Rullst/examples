@@ -45,7 +45,9 @@ class DeploymentChecks(unittest.TestCase):
         )
         for path in public_chats:
             source = path.read_text(encoding="utf-8")
-            if path.name == "showcase_nav.rs": source += (ROOT / "static/showcase-shell.css").read_text(encoding="utf-8")
+            if path.name == "showcase_nav.rs":
+                for stylesheet in ("static/showcase-theme.css", "static/showcase-shell.css"):
+                    source += (ROOT / stylesheet).read_text(encoding="utf-8")
             with self.subTest(path=path.relative_to(ROOT)):
                 self.assertIn("dvh", source)
                 self.assertIn("font-size: 16px", source)
