@@ -188,6 +188,10 @@ pub async fn show_course(
     .into_response()
 }
 
+pub async fn favicon_handler() -> impl IntoResponse {
+    rullst::response::Redirect::temporary("https://raw.githubusercontent.com/Rullst/Rullst/main/Rullst.png")
+}
+
 #[cfg(test)]
 mod tests {
     use super::{CatalogError, CatalogQuery, normalize_catalog_query};
@@ -217,8 +221,4 @@ mod tests {
             Err(CatalogError::InvalidQuery)
         ));
     }
-}
-
-pub async fn favicon_handler() -> impl IntoResponse {
-    rullst::response::Redirect::temporary("https://raw.githubusercontent.com/Rullst/Rullst/main/Rullst.png")
 }

@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "rubric_scores")]
 pub struct RubricScore {
     pub id: i32,
@@ -19,11 +20,11 @@ impl NexusModel for RubricScore {
     fn nexus_icon() -> &'static str { "📊" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "assignment_grade_id", label: "Grade", kind: FieldKind::ForeignKey { table: "assignment_grades", label_col: "grading_key" }, hidden: false, readonly: true },
-            FieldMeta { name: "criterion_id", label: "Criterion", kind: FieldKind::ForeignKey { table: "rubric_criteria", label_col: "label" }, hidden: false, readonly: true },
-            FieldMeta { name: "points_awarded", label: "Points", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "feedback", label: "Feedback", kind: FieldKind::Textarea, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("assignment_grade_id", "Grade", FieldKind::ForeignKey { table: "assignment_grades", label_col: "grading_key" }).readonly(),
+            FieldMeta::new("criterion_id", "Criterion", FieldKind::ForeignKey { table: "rubric_criteria", label_col: "label" }).readonly(),
+            FieldMeta::new("points_awarded", "Points", FieldKind::Number).readonly(),
+            FieldMeta::new("feedback", "Feedback", FieldKind::Textarea).readonly(),
         ]
     }
 }

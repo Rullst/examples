@@ -12,7 +12,7 @@ pub fn index_page(
     csp_nonce: &str,
     csrf_token: &str,
 ) -> String {
-    let category_input = selected_category.map_or_else(String::new, |category| {
+    let category_input = selected_category.map_or_else(rullst::html::Markup::default, |category| {
         html! {
             <input type="hidden" name="category" value={category.to_string()} />
         }
@@ -29,8 +29,7 @@ pub fn index_page(
                 <a class={class} href={format!("/?category={}", category.id)}>{&category.name}</a>
             }
         })
-        .collect::<Vec<_>>()
-        .join("");
+        .collect::<rullst::html::Markup>();
     let course_cards = if courses.is_empty() {
         html! {
             <div class="empty" role="status">
@@ -52,8 +51,7 @@ pub fn index_page(
                     </div>
                 </article>
             })
-            .collect::<Vec<_>>()
-            .join("")
+            .collect::<rullst::html::Markup>()
     };
     let summary = match (query.is_empty(), selected_category) {
         (true, None) => format!("{} courses available", courses.len()),
@@ -67,7 +65,7 @@ pub fn index_page(
             <head>
                 <meta charset="UTF-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
-                <title>"Rullst LMS Showcase — Built with Rullst v12"</title>
+                <title>"Rullst LMS Showcase — Built with Rullst v13"</title>
                 <link rel="manifest" href="/manifest.webmanifest" />
                 <meta name="theme-color" content="#080b11" />
                 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -135,16 +133,16 @@ pub fn index_page(
                         <form class="search" method="get" action="/" role="search">
                             <label for="catalog-query">"Search course titles"</label>
                             <input id="catalog-query" type="search" name="q" value={query} maxlength="100" autocomplete="off" />
-                            {rullst::html::RawHtml(category_input)}
+                            {category_input}
                             <button type="submit">"Search"</button>
                         </form>
                         <nav class="chips" aria-label="Course categories">
                             <a class={if selected_category.is_none() { "chip current" } else { "chip" }} href="/">"All courses"</a>
-                            {rullst::html::RawHtml(category_links)}
+                            {category_links}
                         </nav>
                         <p class="summary" aria-live="polite">{summary}</p>
                         <div class="courses-grid">
-                            {rullst::html::RawHtml(course_cards)}
+                            {course_cards}
                         </div>
                     </main>
                 </div>
@@ -155,6 +153,7 @@ pub fn index_page(
             </body>
         </html>
     }
+    .into_string()
 }
 
 pub fn course_detail_page(
@@ -181,8 +180,7 @@ pub fn course_detail_page(
                     </li>
                 }
             })
-            .collect::<Vec<_>>()
-            .join("")
+            .collect::<rullst::html::Markup>()
     };
     html! {
         <html lang="en" class="dark">
@@ -235,7 +233,7 @@ pub fn course_detail_page(
                             ))
                         }}
                         <h2>"Lessons"</h2>
-                        <ul>{rullst::html::RawHtml(lesson_items)}</ul>
+                        <ul>{lesson_items}</ul>
                     </aside>
                     <main>
                         {if is_enrolled {
@@ -249,6 +247,7 @@ pub fn course_detail_page(
             </body>
         </html>
     }
+    .into_string()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -291,6 +290,7 @@ fn valid_language_tag(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn lesson_player_page(
     title: &str,
     media_kind: &str,
@@ -383,7 +383,7 @@ pub fn lesson_player_page(
                 <main>
                     <a href={format!("/courses/{course_id}")}>"← Back to course"</a>
                     <article class="player-card">
-                        {rullst::html::RawHtml(media_player)}
+                        {media_player}
                         <div class="info">
                             <h1>{title}</h1>
                             <p class="notice">"This development fixture may require an explicit media-src policy. Production applications must provide approved same-origin or signed media and verify caption/transcript quality."</p>
@@ -405,7 +405,8 @@ pub fn lesson_player_page(
                 {rullst::html::RawHtml(render_lms_ai_widget(csrf_token))}
             </body>
         </html>
-    })
+    }
+    .into_string())
 }
 
 fn render_lms_ai_widget(csrf_token: &str) -> String {

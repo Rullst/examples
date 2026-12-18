@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "course_publication_rollbacks")]
 pub struct PublicationRollback {
     pub id: i32,
@@ -23,15 +24,15 @@ impl NexusModel for PublicationRollback {
     fn nexus_icon() -> &'static str { "↩️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "rollback_key", label: "Rollback Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "course_id", label: "Course", kind: FieldKind::ForeignKey { table: "courses", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "source_version_id", label: "Restored Source", kind: FieldKind::ForeignKey { table: "course_versions", label_col: "version_key" }, hidden: false, readonly: true },
-            FieldMeta { name: "replaced_version_id", label: "Replaced Version", kind: FieldKind::ForeignKey { table: "course_versions", label_col: "version_key" }, hidden: false, readonly: true },
-            FieldMeta { name: "result_version_id", label: "New Published Version", kind: FieldKind::ForeignKey { table: "course_versions", label_col: "version_key" }, hidden: false, readonly: true },
-            FieldMeta { name: "actor_user_id", label: "Administrator", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "reason", label: "Reason", kind: FieldKind::Textarea, hidden: false, readonly: true },
-            FieldMeta { name: "occurred_at_epoch", label: "Occurred Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("rollback_key", "Rollback Key", FieldKind::Text).readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("source_version_id", "Restored Source", FieldKind::ForeignKey { table: "course_versions", label_col: "version_key" }).readonly(),
+            FieldMeta::new("replaced_version_id", "Replaced Version", FieldKind::ForeignKey { table: "course_versions", label_col: "version_key" }).readonly(),
+            FieldMeta::new("result_version_id", "New Published Version", FieldKind::ForeignKey { table: "course_versions", label_col: "version_key" }).readonly(),
+            FieldMeta::new("actor_user_id", "Administrator", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("reason", "Reason", FieldKind::Textarea).readonly(),
+            FieldMeta::new("occurred_at_epoch", "Occurred Epoch", FieldKind::Number).readonly(),
         ]
     }
 }

@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "course_versions")]
 pub struct CourseVersion {
     pub id: i32,
@@ -24,16 +25,16 @@ impl NexusModel for CourseVersion {
     fn nexus_icon() -> &'static str { "📚" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "course_id", label: "Course", kind: FieldKind::ForeignKey { table: "courses", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "version_key", label: "Version Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "revision", label: "Revision", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "State", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "content_json", label: "Immutable Snapshot", kind: FieldKind::Json, hidden: false, readonly: true },
-            FieldMeta { name: "authored_by", label: "Author", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "reviewed_by", label: "Reviewer", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "scheduled_at_epoch", label: "Scheduled Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "published_at_epoch", label: "Published Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("version_key", "Version Key", FieldKind::Text).readonly(),
+            FieldMeta::new("revision", "Revision", FieldKind::Number).readonly(),
+            FieldMeta::new("status", "State", FieldKind::Text).readonly(),
+            FieldMeta::new("content_json", "Immutable Snapshot", FieldKind::Json).readonly(),
+            FieldMeta::new("authored_by", "Author", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("reviewed_by", "Reviewer", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("scheduled_at_epoch", "Scheduled Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("published_at_epoch", "Published Epoch", FieldKind::Number).readonly(),
         ]
     }
 }

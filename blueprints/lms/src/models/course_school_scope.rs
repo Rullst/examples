@@ -1,6 +1,7 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "course_school_scopes")]
 pub struct CourseSchoolScope {
     pub id: i32,

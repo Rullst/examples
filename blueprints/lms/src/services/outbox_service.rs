@@ -1,4 +1,4 @@
-#[derive(Debug, Clone, rullst::db::FromRow)]
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct ClaimedOutboxEvent {
     pub id: i32,
     pub school_id: i32,

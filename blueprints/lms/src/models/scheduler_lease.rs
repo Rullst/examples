@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "scheduler_leases")]
 pub struct SchedulerLease {
     pub id: i32,
@@ -20,12 +21,12 @@ impl NexusModel for SchedulerLease {
     fn nexus_icon() -> &'static str { "🫀" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "lease_key", label: "Lease", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "holder_id", label: "Holder", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "lease_token", label: "Token", kind: FieldKind::Text, hidden: true, readonly: true },
-            FieldMeta { name: "heartbeat_at_epoch", label: "Heartbeat Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "expires_at_epoch", label: "Expires Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("lease_key", "Lease", FieldKind::Text).readonly(),
+            FieldMeta::new("holder_id", "Holder", FieldKind::Text).readonly(),
+            FieldMeta::new("lease_token", "Token", FieldKind::Text).hidden().readonly(),
+            FieldMeta::new("heartbeat_at_epoch", "Heartbeat Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("expires_at_epoch", "Expires Epoch", FieldKind::Number).readonly(),
         ]
     }
 }

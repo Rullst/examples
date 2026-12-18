@@ -1,6 +1,7 @@
-use rullst::db::{Orm, FromRow};
+use rullst::db::Orm;
 use rullst::nexus::{NexusModel, FieldMeta, FieldKind};
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "lessons")]
 pub struct Lesson {
     pub id: i32,
@@ -20,16 +21,16 @@ impl NexusModel for Lesson {
     fn nexus_icon() -> &'static str { "▶️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "course_id", label: "Course", kind: FieldKind::ForeignKey { table: "courses", label_col: "title" }, hidden: false, readonly: false },
-            FieldMeta { name: "module_id", label: "Module", kind: FieldKind::ForeignKey { table: "course_modules", label_col: "title" }, hidden: false, readonly: false },
-            FieldMeta { name: "title", label: "Title", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "media_kind", label: "Media Kind", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "media_url", label: "Media URL", kind: FieldKind::Url, hidden: false, readonly: false },
-            FieldMeta { name: "captions_url", label: "Captions URL", kind: FieldKind::Url, hidden: false, readonly: false },
-            FieldMeta { name: "transcript", label: "Transcript", kind: FieldKind::Textarea, hidden: false, readonly: false },
-            FieldMeta { name: "language_tag", label: "Language", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "duration", label: "Duration (mins)", kind: FieldKind::Number, hidden: false, readonly: false },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }),
+            FieldMeta::new("module_id", "Module", FieldKind::ForeignKey { table: "course_modules", label_col: "title" }),
+            FieldMeta::new("title", "Title", FieldKind::Text),
+            FieldMeta::new("media_kind", "Media Kind", FieldKind::Text),
+            FieldMeta::new("media_url", "Media URL", FieldKind::Url),
+            FieldMeta::new("captions_url", "Captions URL", FieldKind::Url),
+            FieldMeta::new("transcript", "Transcript", FieldKind::Textarea),
+            FieldMeta::new("language_tag", "Language", FieldKind::Text),
+            FieldMeta::new("duration", "Duration (mins)", FieldKind::Number),
         ]
     }
 }

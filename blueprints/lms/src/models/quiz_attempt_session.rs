@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "quiz_attempt_sessions")]
 pub struct QuizAttemptSession {
     pub id: i32,
@@ -24,18 +25,18 @@ impl NexusModel for QuizAttemptSession {
     fn nexus_icon() -> &'static str { "⏱️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "attempt_key", label: "Attempt Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "quiz_id", label: "Quiz", kind: FieldKind::ForeignKey { table: "quizzes", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "actor_user_id", label: "Actor", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "Status", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "started_at_epoch", label: "Started Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "expires_at_epoch", label: "Expires Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "presentation_json", label: "Persisted Presentation", kind: FieldKind::Json, hidden: false, readonly: true },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("attempt_key", "Attempt Key", FieldKind::Text).readonly(),
+            FieldMeta::new("quiz_id", "Quiz", FieldKind::ForeignKey { table: "quizzes", label_col: "title" }).readonly(),
+            FieldMeta::new("actor_user_id", "Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
+            FieldMeta::new("status", "Status", FieldKind::Text).readonly(),
+            FieldMeta::new("started_at_epoch", "Started Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("expires_at_epoch", "Expires Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("presentation_json", "Persisted Presentation", FieldKind::Json).readonly(),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

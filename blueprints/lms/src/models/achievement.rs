@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "achievements")]
 pub struct Achievement {
     pub id: i32,
@@ -20,14 +21,14 @@ impl NexusModel for Achievement {
     fn nexus_icon() -> &'static str { "🏆" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "code", label: "Stable Code", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "name", label: "Name", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "description", label: "Description", kind: FieldKind::Textarea, hidden: false, readonly: false },
-            FieldMeta { name: "xp_reward", label: "XP Reward", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "enabled", label: "Enabled", kind: FieldKind::Boolean, hidden: false, readonly: false },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("code", "Stable Code", FieldKind::Text),
+            FieldMeta::new("name", "Name", FieldKind::Text),
+            FieldMeta::new("description", "Description", FieldKind::Textarea),
+            FieldMeta::new("xp_reward", "XP Reward", FieldKind::Number),
+            FieldMeta::new("enabled", "Enabled", FieldKind::Boolean),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

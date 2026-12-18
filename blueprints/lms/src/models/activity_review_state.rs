@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "activity_review_states")]
 pub struct ActivityReviewState {
     pub id: i32,
@@ -29,23 +30,23 @@ impl NexusModel for ActivityReviewState {
     fn nexus_icon() -> &'static str { "🗓️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "school_id", label: "School", kind: FieldKind::ForeignKey { table: "schools", label_col: "name" }, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "course_id", label: "Course", kind: FieldKind::ForeignKey { table: "courses", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "activity_id", label: "Activity", kind: FieldKind::ForeignKey { table: "activities", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "algorithm_version", label: "Algorithm", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "repetitions", label: "Repetitions", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "lapses", label: "Lapses", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "ease_milli", label: "Ease (‰)", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "interval_seconds", label: "Interval", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "due_at_epoch", label: "Due Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "last_attempt_key", label: "Last Attempt", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "last_points", label: "Last Points", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "last_max_score", label: "Last Maximum", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "last_reviewed_at_epoch", label: "Last Reviewed", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("activity_id", "Activity", FieldKind::ForeignKey { table: "activities", label_col: "title" }).readonly(),
+            FieldMeta::new("algorithm_version", "Algorithm", FieldKind::Text).readonly(),
+            FieldMeta::new("repetitions", "Repetitions", FieldKind::Number).readonly(),
+            FieldMeta::new("lapses", "Lapses", FieldKind::Number).readonly(),
+            FieldMeta::new("ease_milli", "Ease (‰)", FieldKind::Number).readonly(),
+            FieldMeta::new("interval_seconds", "Interval", FieldKind::Number).readonly(),
+            FieldMeta::new("due_at_epoch", "Due Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("last_attempt_key", "Last Attempt", FieldKind::Text).readonly(),
+            FieldMeta::new("last_points", "Last Points", FieldKind::Number).readonly(),
+            FieldMeta::new("last_max_score", "Last Maximum", FieldKind::Number).readonly(),
+            FieldMeta::new("last_reviewed_at_epoch", "Last Reviewed", FieldKind::Number).readonly(),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

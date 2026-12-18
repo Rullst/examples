@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "quiz_questions")]
 pub struct QuizQuestion {
     pub id: i32,
@@ -20,14 +21,14 @@ impl NexusModel for QuizQuestion {
     fn nexus_icon() -> &'static str { "❓" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "quiz_id", label: "Quiz", kind: FieldKind::ForeignKey { table: "quizzes", label_col: "title" }, hidden: false, readonly: false },
-            FieldMeta { name: "prompt", label: "Prompt", kind: FieldKind::Textarea, hidden: false, readonly: false },
-            FieldMeta { name: "position", label: "Position", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "points", label: "Points", kind: FieldKind::Number, hidden: false, readonly: false },
-            FieldMeta { name: "enabled", label: "Enabled", kind: FieldKind::Boolean, hidden: false, readonly: false },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("quiz_id", "Quiz", FieldKind::ForeignKey { table: "quizzes", label_col: "title" }),
+            FieldMeta::new("prompt", "Prompt", FieldKind::Textarea),
+            FieldMeta::new("position", "Position", FieldKind::Number),
+            FieldMeta::new("points", "Points", FieldKind::Number),
+            FieldMeta::new("enabled", "Enabled", FieldKind::Boolean),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

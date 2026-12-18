@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "automation_rules")]
 pub struct AutomationRule {
     pub id: i32,
@@ -21,15 +22,15 @@ impl NexusModel for AutomationRule {
     fn nexus_icon() -> &'static str { "⚙️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "school_id", label: "School", kind: FieldKind::ForeignKey { table: "schools", label_col: "name" }, hidden: false, readonly: true },
-            FieldMeta { name: "name", label: "Name", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "trigger_kind", label: "Trigger", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "action_kind", label: "Action", kind: FieldKind::Text, hidden: false, readonly: false },
-            FieldMeta { name: "config_json", label: "Versioned Configuration", kind: FieldKind::Json, hidden: false, readonly: false },
-            FieldMeta { name: "enabled", label: "Enabled", kind: FieldKind::Boolean, hidden: false, readonly: false },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("name", "Name", FieldKind::Text),
+            FieldMeta::new("trigger_kind", "Trigger", FieldKind::Text),
+            FieldMeta::new("action_kind", "Action", FieldKind::Text),
+            FieldMeta::new("config_json", "Versioned Configuration", FieldKind::Json),
+            FieldMeta::new("enabled", "Enabled", FieldKind::Boolean),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

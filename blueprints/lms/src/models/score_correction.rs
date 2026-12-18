@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "score_corrections")]
 pub struct ScoreCorrection {
     pub id: i32,
@@ -25,19 +26,19 @@ impl NexusModel for ScoreCorrection {
     fn nexus_icon() -> &'static str { "🛡️" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "correction_key", label: "Correction Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "actor_user_id", label: "Administrator", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "course_id", label: "Course", kind: FieldKind::ForeignKey { table: "courses", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "season_key", label: "Season", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "previous_score", label: "Previous Score", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "corrected_score", label: "Corrected Score", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "reason", label: "Reason", kind: FieldKind::Textarea, hidden: false, readonly: true },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "occurred_at", label: "Occurred At", kind: FieldKind::DateTime, hidden: false, readonly: true },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("correction_key", "Correction Key", FieldKind::Text).readonly(),
+            FieldMeta::new("actor_user_id", "Administrator", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("season_key", "Season", FieldKind::Text).readonly(),
+            FieldMeta::new("previous_score", "Previous Score", FieldKind::Number).readonly(),
+            FieldMeta::new("corrected_score", "Corrected Score", FieldKind::Number).readonly(),
+            FieldMeta::new("reason", "Reason", FieldKind::Textarea).readonly(),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
+            FieldMeta::new("occurred_at", "Occurred At", FieldKind::DateTime).readonly(),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

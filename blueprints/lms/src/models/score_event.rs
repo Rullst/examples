@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "score_events")]
 pub struct ScoreEvent {
     pub id: i32,
@@ -28,22 +29,22 @@ impl NexusModel for ScoreEvent {
     fn nexus_icon() -> &'static str { "🧾" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "idempotency_key", label: "Idempotency Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "schema_version", label: "Schema Version", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "origin", label: "Origin", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "actor_user_id", label: "Actor", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "course_id", label: "Course", kind: FieldKind::ForeignKey { table: "courses", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "activity_id", label: "Activity", kind: FieldKind::ForeignKey { table: "activities", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "attempt_key", label: "Attempt", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "points", label: "Points", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "max_score", label: "Maximum Score", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "occurred_at", label: "Occurred At", kind: FieldKind::DateTime, hidden: false, readonly: true },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "evidence_sha256", label: "Evidence SHA-256", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("idempotency_key", "Idempotency Key", FieldKind::Text).readonly(),
+            FieldMeta::new("schema_version", "Schema Version", FieldKind::Number).readonly(),
+            FieldMeta::new("origin", "Origin", FieldKind::Text).readonly(),
+            FieldMeta::new("actor_user_id", "Actor", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("course_id", "Course", FieldKind::ForeignKey { table: "courses", label_col: "title" }).readonly(),
+            FieldMeta::new("activity_id", "Activity", FieldKind::ForeignKey { table: "activities", label_col: "title" }).readonly(),
+            FieldMeta::new("attempt_key", "Attempt", FieldKind::Text).readonly(),
+            FieldMeta::new("points", "Points", FieldKind::Number).readonly(),
+            FieldMeta::new("max_score", "Maximum Score", FieldKind::Number).readonly(),
+            FieldMeta::new("occurred_at", "Occurred At", FieldKind::DateTime).readonly(),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
+            FieldMeta::new("evidence_sha256", "Evidence SHA-256", FieldKind::Text).readonly(),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

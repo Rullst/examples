@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "academy_outbox")]
 pub struct DomainEvent {
     pub id: i32,
@@ -28,22 +29,22 @@ impl NexusModel for DomainEvent {
     fn nexus_icon() -> &'static str { "📨" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "school_id", label: "School", kind: FieldKind::ForeignKey { table: "schools", label_col: "name" }, hidden: false, readonly: true },
-            FieldMeta { name: "event_key", label: "Event Key", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "event_kind", label: "Event Kind", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "subject_user_id", label: "Learner", kind: FieldKind::ForeignKey { table: "users", label_col: "email" }, hidden: false, readonly: true },
-            FieldMeta { name: "payload_json", label: "Versioned Payload", kind: FieldKind::Json, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "Delivery Status", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "attempts", label: "Delivery Attempts", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "claimed_by", label: "Claimed By", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "claim_key", label: "Claim Key", kind: FieldKind::Text, hidden: true, readonly: true },
-            FieldMeta { name: "last_error", label: "Last Error", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "available_at", label: "Available At", kind: FieldKind::DateTime, hidden: false, readonly: true },
-            FieldMeta { name: "available_at_epoch", label: "Available Epoch", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "claim_expires_at_epoch", label: "Claim Expires Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "created_at", label: "Created At", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "updated_at", label: "Updated At", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("school_id", "School", FieldKind::ForeignKey { table: "schools", label_col: "name" }).readonly(),
+            FieldMeta::new("event_key", "Event Key", FieldKind::Text).readonly(),
+            FieldMeta::new("event_kind", "Event Kind", FieldKind::Text).readonly(),
+            FieldMeta::new("subject_user_id", "Learner", FieldKind::ForeignKey { table: "users", label_col: "email" }).readonly(),
+            FieldMeta::new("payload_json", "Versioned Payload", FieldKind::Json).readonly(),
+            FieldMeta::new("status", "Delivery Status", FieldKind::Text).readonly(),
+            FieldMeta::new("attempts", "Delivery Attempts", FieldKind::Number).readonly(),
+            FieldMeta::new("claimed_by", "Claimed By", FieldKind::Text).readonly(),
+            FieldMeta::new("claim_key", "Claim Key", FieldKind::Text).hidden().readonly(),
+            FieldMeta::new("last_error", "Last Error", FieldKind::Text).readonly(),
+            FieldMeta::new("available_at", "Available At", FieldKind::DateTime).readonly(),
+            FieldMeta::new("available_at_epoch", "Available Epoch", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("claim_expires_at_epoch", "Claim Expires Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("created_at", "Created At", FieldKind::Text).readonly(),
+            FieldMeta::new("updated_at", "Updated At", FieldKind::Text).readonly(),
         ]
     }
 }

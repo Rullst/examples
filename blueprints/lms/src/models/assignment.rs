@@ -1,7 +1,8 @@
-use rullst::db::{FromRow, Orm};
+use rullst::db::Orm;
 use rullst::nexus::{FieldKind, FieldMeta, NexusModel};
 
-#[derive(Debug, Clone, FromRow, Orm)]
+#[derive(Debug, Clone, Orm)]
+#[orm(full_row_save)]
 #[orm(table = "assignments")]
 pub struct Assignment {
     pub id: i32,
@@ -22,14 +23,14 @@ impl NexusModel for Assignment {
     fn nexus_icon() -> &'static str { "📝" }
     fn nexus_fields() -> Vec<FieldMeta> {
         vec![
-            FieldMeta { name: "id", label: "ID", kind: FieldKind::Number, hidden: true, readonly: true },
-            FieldMeta { name: "lesson_id", label: "Lesson", kind: FieldKind::ForeignKey { table: "lessons", label_col: "title" }, hidden: false, readonly: true },
-            FieldMeta { name: "title", label: "Title", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "instructions", label: "Instructions", kind: FieldKind::Textarea, hidden: false, readonly: true },
-            FieldMeta { name: "ruleset_version", label: "Ruleset", kind: FieldKind::Text, hidden: false, readonly: true },
-            FieldMeta { name: "max_attempts", label: "Max Attempts", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "due_at_epoch", label: "Due Epoch", kind: FieldKind::Number, hidden: false, readonly: true },
-            FieldMeta { name: "status", label: "Status", kind: FieldKind::Text, hidden: false, readonly: true },
+            FieldMeta::new("id", "ID", FieldKind::Number).hidden().readonly(),
+            FieldMeta::new("lesson_id", "Lesson", FieldKind::ForeignKey { table: "lessons", label_col: "title" }).readonly(),
+            FieldMeta::new("title", "Title", FieldKind::Text).readonly(),
+            FieldMeta::new("instructions", "Instructions", FieldKind::Textarea).readonly(),
+            FieldMeta::new("ruleset_version", "Ruleset", FieldKind::Text).readonly(),
+            FieldMeta::new("max_attempts", "Max Attempts", FieldKind::Number).readonly(),
+            FieldMeta::new("due_at_epoch", "Due Epoch", FieldKind::Number).readonly(),
+            FieldMeta::new("status", "Status", FieldKind::Text).readonly(),
         ]
     }
 }
