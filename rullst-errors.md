@@ -337,3 +337,104 @@ that the Stripe signature verifier checks only the last `v1` value, which can
 reject a valid event while endpoint secrets overlap during rotation. The
 hardened example under `blueprints/saas` contains application workarounds and
 does not mean the published framework defects have been fixed upstream.
+
+## Rullst 13.1.0-rc.1 — 17/12/2026
+
+Found while upgrading `blueprints/saas` and `blueprints/portfolio` (from
+13.0.0-rc.2), `crates/blueprint-ai` (from 13.0.0-rc.2) and `blueprints/lms`
+(from 12.3.0) with the published `cargo-rullst` 13.1.0-rc.1 binary. Each app
+was checked with `cargo check`, `cargo clippy --all-targets -- -D warnings` and
+`cargo test`, then served locally with the default behavior and with
+`[app] behavior = "13.1"`. The root Showcase was not upgraded (see the PR).
+
+Already reported upstream and only referenced here:
+
+- Rullst #1006: the upgrade report links the 12.1.0 section of the v13
+  migration guide for a 13.0 project. The SaaS report has the same link
+  ("findings link to rows of the v13 migration guide").
+- Rullst #1007: the WAF body rules refuse code-like free text, and the only
+  remedy is a per-path exemption. With `behavior = "13.1"`, a question such as
+  `What does window.onload = init do?` or one quoting an inline `<svg>` sent to
+  the Portfolio `/api/chat` assistant or the LMS `/api/lms-chat` tutor is
+  logged by `rullst::security::waf` as refused in staging and production
+  (`rule="body-signature"`). Portfolio and LMS therefore stay on behavior 13.0;
+  SaaS opts in.
+
+### RULLST-006 — The upgrade checklist for a 13.0.0-rc.2 project is the rc.1 one
+
+**Classification:** wrong documentation link in the upgrade tool.
+**Affected package:** `cargo-rullst` 13.1.0-rc.1
+(`src/generators/build/upgrade/report.rs`, `checklist()`).
+**Impact:** the checklist an rc.2 project is sent to describes the changes it
+already has, and neither the rc.2 → 13.0.0 nor the 13.0 → 13.1 section (the
+one that explains `[app] behavior = "13.1"`) is linked.
+
+#### Cause and evidence
+
+`checklist()` maps every `13.0.0-rc.N` with `N >= 1` to `RC1_CHECKLIST`
+(`upgrading-an-rc1-application-to-rc2`). There is no constant for the guide's
+"Upgrading an rc.2 application to 13.0.0" or "Upgrading a 13.0 application to
+13.1" sections. This is a separate path from #1006, which covers a 13.0.0
+project (no prerelease) falling back to the 12.1.0 table.
+
+#### Reproduction
+
+1. Use a project pinned to `=13.0.0-rc.2` (here `blueprints/saas`).
+2. Run `cargo rullst upgrade --dry-run` with the 13.1.0-rc.1 CLI.
+3. The plan ends with
+   `Migration guide: https://rullst.github.io/Rullst/book/migration-v13.html#upgrading-an-rc1-application-to-rc2`,
+   and `report.md` says "Checklist for this project's Rullst version:" with
+   the same rc.1 → rc.2 link.
+
+**Expected behavior:** an rc.2 project links the rc.2 → 13.0.0 section, and,
+when the target is 13.1 or later, the 13.0 → 13.1 section as well.
+
+#### Suggested framework correction
+
+Add a constant for each later section, map `rc.2` (and any later 13.0
+prerelease) to the rc.2 → 13.0.0 checklist, and append the 13.0 → 13.1
+section whenever the target is 13.1 or newer. Fix it together with #1006, in
+the same function, and add a test per prerelease (`rc.1`, `rc.2`, `13.0.0`).
+
+### Related observations (improvements, not defects)
+
+- **Hidden earlier findings concealed a real break.** For an rc.2 project the
+  tool applies only rules introduced after rc.2 and prints `findings hidden: 29`.
+  One hidden finding, `V13-TEXT-TIMESTAMPS`, is real for the SaaS example: on a
+  fresh PostgreSQL database (where `timestamps()` creates `TIMESTAMPTZ` since
+  13.0.0-alpha.3) registration fails with `column "created_at" is of type
+  timestamp with time zone but expression is of type text`. The deployed
+  database still has the `TEXT` columns that v12 created, so production is not
+  affected; local smoke tests ran on a copy with those `TEXT` columns. Suggest
+  listing the rule IDs of hidden findings (or at least hidden must-change and
+  model/schema findings) so a maintainer can decide whether to rerun with
+  `--all-rules`.
+- **Behavior advice for a library crate.** `cargo rullst upgrade` in
+  `crates/blueprint-ai`, a library without `Rullst.toml`, prints the
+  `[app] behavior` section and asks to set `behavior = "13.1"` in
+  `Rullst.toml`. That setting belongs to the application that runs the server;
+  suggest omitting it when the crate has no `Rullst.toml` and no binary target.
+- **Studio's layout helper is still `String`-typed.**
+  `rullst::studio::data_browser::studio_layout(content: String, …) -> String`
+  does not take the `Markup` that `html!` returns, so the LMS needed
+  `content.into_string()`. `V13-HTML-MARKUP-RETURN` flagged the page helpers
+  but not this call site; the compiler did. Suggest an overload that accepts
+  `Markup`.
+- **13.1 WAF note is imprecise for bodies.** The behavior summary lists
+  numeric character references and a second percent-decoding pass among rules
+  that "also refuse ordinary content such as ... an already-encoded URL". The
+  WAF decodes them and then inspects the result (`waf/entities.rs`,
+  `waf/text.rs`), so form bodies containing `Tom &#38; Jerry` or
+  `already%2520encoded` produced no warning in development, while
+  `window.onload = init` and `<svg` did. Suggest naming examples that actually
+  trigger.
+
+### Not framework defects
+
+- The LMS panicked at startup with `Overlapping method route. Handler for
+  GET /cache already exists`: the app routed `/cache` and Studio assets on top
+  of `rullst::studio::data_browser::router()`, which already nests `/cache`
+  (also in the published 12.3.0 source). The same collision was removed from
+  Portfolio earlier; the LMS now lets Studio serve these routes.
+- LMS Clippy findings (`collapsible_if`, `useless_format`,
+  `too_many_arguments`, `items_after_test_module`) are application code.
