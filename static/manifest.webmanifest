@@ -1,7 +1,7 @@
 {
   "name": "Rullst Showcase",
   "short_name": "Rullst Showcase",
-  "description": "Official showcase application of the Rullst framework, built with Rullst 13.1.0-rc.1.",
+  "description": "Official showcase application of the Rullst framework, built with Rullst 13.1.0-rc.2.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
