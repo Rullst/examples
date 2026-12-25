@@ -1,10 +1,11 @@
 //! Route-level tests through the same security baseline `Server` applies.
 
 use crate::showcase_nav::DEMO_PAGES;
-use axum::body::to_bytes;
+use rullst::body::to_bytes;
 use rullst::config::{BehaviorVersion, Environment, RullstConfig};
 use rullst::extract::ConnectInfo;
 use rullst::http::{Request, StatusCode, header};
+use rullst::routing::AxumRouter;
 use rullst::server::Body;
 use std::net::SocketAddr;
 use std::sync::LazyLock;
@@ -63,11 +64,11 @@ fn project_config() -> RullstConfig {
 }
 
 /// The router in the baseline of `environment` and the project's `[app] behavior`.
-fn app(environment: Environment) -> axum::Router {
+fn app(environment: Environment) -> AxumRouter {
     app_with(environment, project_config().app.behavior)
 }
 
-fn app_with(environment: Environment, behavior: BehaviorVersion) -> axum::Router {
+fn app_with(environment: Environment, behavior: BehaviorVersion) -> AxumRouter {
     let policy = rullst::nexus::NexusAuthPolicy::basic(
         "integration-fixture-operator",
         "integration-fixture-credential",
@@ -88,7 +89,7 @@ fn with_peer(mut request: Request<Body>) -> Request<Body> {
     request
 }
 
-async fn send(app: &axum::Router, request: Request<Body>) -> (StatusCode, String) {
+async fn send(app: &AxumRouter, request: Request<Body>) -> (StatusCode, String) {
     let response = app
         .clone()
         .oneshot(with_peer(request))
@@ -396,36 +397,38 @@ async fn production_status(
 }
 
 #[test]
-fn the_configured_waf_accepts_code_questions_and_refuses_script_tags() {
+fn the_waf_accepts_code_questions_only_in_the_exempt_fields() {
     run(async {
-        let behavior = project_config().app.behavior;
-        assert_eq!(
-            behavior,
-            BehaviorVersion::V13_0,
-            "see the note in Rullst.toml"
-        );
+        let config = project_config();
+        assert_eq!(config.app.behavior, BehaviorVersion::V13_1);
         for (path, field) in FORM_FIELDS {
+            assert_eq!(config.security.waf_body_exempt_fields[*path], [*field]);
             for text in CODE_QUESTIONS {
-                let status = production_status(behavior, text, path, field).await;
+                let status = production_status(BehaviorVersion::V13_1, text, path, field).await;
                 assert_eq!(status, StatusCode::OK, "{path}: {text}");
             }
-            let status =
-                production_status(behavior, "<script>alert(1)</script>", path, field).await;
-            assert_eq!(status, StatusCode::FORBIDDEN, "{path}");
+            for text in [CODE_QUESTIONS[0], CODE_QUESTIONS[1], "<script>"] {
+                let status = production_status(BehaviorVersion::V13_1, text, path, "other").await;
+                assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {text}");
+            }
         }
     });
 }
 
-/// Why Rullst.toml keeps `behavior = "13.0"` (Rullst #1007, #1013). When this
-/// test fails, the 13.1 rules accept these questions and the setting can change.
+/// The assistants of Nexus and Studio: past the WAF, the sign-in answers 401.
 #[test]
-fn behavior_13_1_would_refuse_ordinary_code_questions() {
+fn the_admin_assistants_accept_code_questions() {
     run(async {
-        for (path, field) in FORM_FIELDS {
-            for text in &CODE_QUESTIONS[..2] {
-                let status = production_status(BehaviorVersion::V13_1, text, path, field).await;
-                assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {text}");
-            }
+        let config = project_config();
+        for path in [
+            "/nexus/copilot/query",
+            "/nexus/chat/query",
+            "/studio/copilot/query",
+        ] {
+            assert_eq!(config.security.waf_body_exempt_fields[path], ["message"]);
+            let status =
+                production_status(BehaviorVersion::V13_1, CODE_QUESTIONS[0], path, "message").await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
         }
     });
 }

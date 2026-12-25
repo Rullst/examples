@@ -318,7 +318,6 @@ name = "blueprint-ai"
 version = "0.1.0"
 dependencies = [
  "ammonia",
- "axum",
  "pulldown-cmark",
  "rullst-ai",
  "rullst-core",
@@ -2251,7 +2250,6 @@ dependencies = [
 name = "rullst-blog-example"
 version = "13.1.0-rc.2"
 dependencies = [
- "axum",
  "blueprint-ai",
  "rullst",
  "rullst-orm",

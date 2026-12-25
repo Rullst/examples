@@ -85,11 +85,11 @@ The floating assistant answers from local, server-side replies unless the
 visitor ticks its cloud box and the deployment configures `GROQ_API_KEY`; the
 message then goes through `rullst-ai`'s guarded client.
 
-`Rullst.toml` keeps `[app] behavior = "13.0"`: the WAF rules that `"13.1"` adds
-also refuse ordinary code that visitors type into these forms, such as
-`window.onload = init` or an inline SVG icon (Rullst issues
-[#1007](https://github.com/Rullst/Rullst/issues/1007) and
-[#1013](https://github.com/Rullst/Rullst/issues/1013)).
+`Rullst.toml` sets `[app] behavior = "13.1"`. The WAF rules it adds also refuse
+ordinary code that visitors type into these forms, such as
+`window.onload = init` or an inline SVG icon, so
+`[security] waf_body_exempt_fields` names those fields; every other field stays
+inspected.
 
 ---
 

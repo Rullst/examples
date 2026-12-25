@@ -348,6 +348,15 @@ was checked with `cargo check`, `cargo clippy --all-targets -- -D warnings` and
 `[app] behavior = "13.1"`. The root Showcase was then rebuilt from 12.3.0
 on 13.1.0-rc.1 (findings under "Showcase rebuild" below).
 
+**Status in 13.1.0-rc.2 (25/12/2026):** #1006, #1007, #1012, RULLST-006
+(#1010), RULLST-007 and RULLST-008 (#1015) are fixed, and from #1011 the hidden
+findings are listed by rule and a library gets no `[app] behavior` advice.
+Showcase, Portfolio and LMS now set `behavior = "13.1"` and exempt their chat
+and free-text fields with `[security] waf_body_exempt_fields`. The direct
+`axum` dependency is gone: `rullst::body`, `rullst::middleware::map_response`
+and `rullst::routing::AxumRouter` replace it. The upgrade itself found no new
+framework error.
+
 Already reported upstream and only referenced here:
 
 - Rullst #1006: the upgrade report links the 12.1.0 section of the v13

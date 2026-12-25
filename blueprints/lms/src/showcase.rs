@@ -149,7 +149,7 @@ pub async fn shell(req: Request, next: Next) -> Response {
         .headers_mut()
         .insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
     let (mut parts, body) = response.into_parts();
-    let Ok(bytes) = axum::body::to_bytes(body, 4 * 1024 * 1024).await else {
+    let Ok(bytes) = rullst::body::to_bytes(body, 4 * 1024 * 1024).await else {
         return rullst::http::StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
     let mut html = String::from_utf8_lossy(&bytes).into_owned();

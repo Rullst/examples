@@ -14,7 +14,6 @@ description = "Official showcase application of the Rullst framework (Rullst 13.
 blueprint-ai = { path = "crates/blueprint-ai" }
 rullst = { version = "=13.1.0-rc.2", default-features = false, features = ["orm", "strict-sqlite", "security", "studio", "nexus", "ai", "capital"] }
 rullst-orm = { version = "=13.1.0-rc.2", default-features = false, features = ["strict-sqlite"] }
-axum = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"

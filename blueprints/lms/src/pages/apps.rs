@@ -594,7 +594,7 @@ mod tests {
     async fn install_page_offers_the_web_app_without_native_packages() {
         let response = apps_page().await.into_response();
         assert_eq!(response.status(), rullst::http::StatusCode::OK);
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        let body = rullst::body::to_bytes(response.into_body(), usize::MAX)
             .await
             .unwrap();
         let page = String::from_utf8(body.to_vec()).unwrap();

@@ -104,7 +104,7 @@ pub fn router_with_nexus_auth(nexus_auth: NexusAuthPolicy) -> Result<Router, App
     .nest_axum("/nexus", nexus)
     .nest_axum("/studio", studio)
     .merge_axum(rullst::health::health_router())
-    .layer(axum::middleware::map_response(page_headers))
+    .layer(rullst::middleware::map_response(page_headers))
     .layer(rullst::extract::Extension(
         NexusVerifiedTls::from_trusted_tls_termination(),
     ))

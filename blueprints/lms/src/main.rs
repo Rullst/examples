@@ -8,6 +8,8 @@ pub mod pages;
 pub mod services;
 mod showcase;
 mod tool_access;
+#[cfg(test)]
+mod waf_tests;
 
 async fn coep_policy_patch(
     req: rullst::server::Request,
@@ -76,7 +78,7 @@ async fn studio_tailwind_patch(
         return res;
     }
     let (mut parts, body) = res.into_parts();
-    let Ok(bytes) = axum::body::to_bytes(body, 2 * 1024 * 1024).await else {
+    let Ok(bytes) = rullst::body::to_bytes(body, 2 * 1024 * 1024).await else {
         return (
             rullst::server::StatusCode::INTERNAL_SERVER_ERROR,
             "Failed to buffer studio body",
@@ -108,7 +110,7 @@ async fn nexus_mobile_patch(
     if !is_html {
         return rullst::server::Response::from_parts(parts, body);
     }
-    let Ok(bytes) = axum::body::to_bytes(body, 2 * 1024 * 1024).await else {
+    let Ok(bytes) = rullst::body::to_bytes(body, 2 * 1024 * 1024).await else {
         return (
             rullst::server::StatusCode::INTERNAL_SERVER_ERROR,
             "Failed to buffer nexus body",

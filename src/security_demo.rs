@@ -137,9 +137,8 @@ fn baseline() -> Markup {
             <h2 class="card-title">"The baseline on every request " <span class="feature-tag tag-sec">"rullst-core"</span></h2>
             <p class="muted">
                 "This deployment runs in " <strong>{environment_name}</strong> " with " <code>"[app] behavior = \"" {behavior} "\""</code> ".
-                The WAF rules that " <code>"behavior = \"13.1\""</code> " adds are not enabled here: they also refuse ordinary
-                code that visitors type into these forms, such as " <code>"window.onload = init"</code> " or an inline SVG icon
-                (Rullst issue #1007)."
+                Ordinary code such as " <code>"window.onload = init"</code> " or an inline SVG icon is refused by the 13.1 WAF rules,
+                so " <code>"[security] waf_body_exempt_fields"</code> " names the fields in which visitors write about code."
             </p>
             <ul class="feature-list">
                 <li><strong>"CSRF"</strong> <span>"A double-submit cookie: every form and htmx request on these pages carries the token, masked per response. A POST without it gets 403."</span></li>
