@@ -11,13 +11,22 @@ concurrency:
 
 jobs:
   reconcile:
-    if: ${{ github.event_name == 'workflow_dispatch' || vars.SAAS_LIVE_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     environment: saas-production
     permissions:
       contents: read
     steps:
+      # The variable lives in the `saas-production` environment, which a job-level
+      # `if` cannot read: there it is always empty and the schedule never ran.
+      - name: Check that the scheduled run is enabled
+        id: gate
+        shell: bash
+        env:
+          ENABLED: ${{ github.event_name == 'workflow_dispatch' || vars.SAAS_LIVE_ENABLED == 'true' }}
+        run: echo "enabled=$ENABLED" >> "$GITHUB_OUTPUT"
+
       - name: Reconcile delayed Stripe state
+        if: ${{ steps.gate.outputs.enabled == 'true' }}
         shell: bash
         env:
           RECONCILIATION_TOKEN: ${{ secrets.SAAS_PRODUCTION_RECONCILIATION_TOKEN }}
