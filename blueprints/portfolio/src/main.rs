@@ -5,6 +5,8 @@ pub mod migrations;
 pub mod models;
 pub mod pages;
 pub mod showcase;
+#[cfg(test)]
+mod waf_tests;
 
 #[rullst::runtime::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -73,7 +75,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         if !is_html {
             return rullst::server::Response::from_parts(parts, body);
         }
-        let Ok(bytes) = axum::body::to_bytes(body, 2 * 1024 * 1024).await else {
+        let Ok(bytes) = rullst::body::to_bytes(body, 2 * 1024 * 1024).await else {
             return (
                 rullst::server::StatusCode::INTERNAL_SERVER_ERROR,
                 "Failed to buffer nexus body",

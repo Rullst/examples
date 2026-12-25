@@ -25,7 +25,7 @@ async fn patch_html(response: Response, patch: impl FnOnce(&str) -> String) -> R
         return response;
     }
     let (mut parts, body) = response.into_parts();
-    let Ok(bytes) = axum::body::to_bytes(body, MAX_PATCHED_BODY).await else {
+    let Ok(bytes) = rullst::body::to_bytes(body, MAX_PATCHED_BODY).await else {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
             "Response too large to patch",

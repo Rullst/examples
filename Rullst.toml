@@ -1,12 +1,5 @@
 [app]
-# `behavior = "13.1"` (Rullst 13.1.0-rc.1) is deliberately not enabled. Its added
-# WAF rules refuse, with 403 in staging and production, visitor text that quotes
-# ordinary code: the assistant (/api/showcase-chat), the AI guardrail form and
-# the story form all receive questions such as `window.onload = init` or an
-# inline `<svg>` icon, and the only remedy is to exempt the whole path from WAF
-# body inspection (Rullst issues #1007 and #1013). `src/tests.rs` checks both
-# behaviors; revisit this setting when those issues are resolved.
-behavior = "13.0"
+behavior = "13.1"
 
 [database]
 url = "sqlite://blog.db?mode=rwc"
@@ -15,3 +8,15 @@ url = "sqlite://blog.db?mode=rwc"
 # Every page, style, script and image is served by this application; the inline
 # scripts and htmx's `hx-on` handlers need 'unsafe-inline' and 'unsafe-eval'.
 csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';"
+
+# Fields in which visitors write about code. The 13.1 WAF rules would refuse
+# `window.onload = init` or an inline `<svg>` there with 403. The handlers treat
+# them as plain text and `html!` escapes them; every other field, the query
+# string and the cookies stay inspected (see `src/tests.rs`).
+[security.waf_body_exempt_fields]
+"/posts" = ["body"]
+"/ai-assistant/inspect" = ["prompt"]
+"/api/showcase-chat" = ["message"]
+"/nexus/copilot/query" = ["message"]
+"/nexus/chat/query" = ["message"]
+"/studio/copilot/query" = ["message"]

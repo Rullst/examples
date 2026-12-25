@@ -1,8 +1,9 @@
-use axum::{Router, body::to_bytes};
+use rullst_core::body::to_bytes;
 use rullst_core::extract::{Extension, Request, State};
 use rullst_core::http::{HeaderMap, StatusCode, header};
 use rullst_core::middleware;
 use rullst_core::response::{Html, IntoResponse, Response};
+use rullst_core::routing::AxumRouter as Router;
 use rullst_core::routing::{get, post};
 use rullst_core::security::{CsrfToken, csrf_middleware};
 use rullst_nexus::{NexusAuthPolicy, NexusBuildError};
