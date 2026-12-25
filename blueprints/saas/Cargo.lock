@@ -41,12 +41,12 @@ dependencies = [
 
 [[package]]
 name = "ahash"
-version = "0.8.12"
+version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75"
+checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "serde",
  "version_check",
@@ -70,9 +70,9 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
 name = "ammonia"
-version = "4.2.5"
+version = "4.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b34ca49e407c06daac53f0c4debe8ff5df9cc2a4e9369d164a5d86ef8c219319"
+checksum = "46e8e86c5554732f3adf61fa85d9e5acd628c3399fce7211147b32a724532156"
 dependencies = [
  "cssparser",
  "html5ever",
@@ -727,9 +727,9 @@ dependencies = [
 
 [[package]]
 name = "fancy-regex"
-version = "0.20.2"
+version = "0.21.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a2e16b9a584b602f1e0e5e22c30ca0906786088c27500653e432d086def8b53"
+checksum = "f4c0c707940e9d2a4b631e00c38ca68e562893adadfb411ec81e4dad22e052f2"
 dependencies = [
  "bit-set",
  "regex-automata",
@@ -926,11 +926,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
 dependencies = [
  "cfg-if",
- "js-sys",
  "libc",
  "r-efi 5.3.0",
  "wasip2",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -1443,16 +1441,15 @@ dependencies = [
 
 [[package]]
 name = "jsonschema"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9bcaf4377b58ea1100d926fb8eb86426bd6ec2e2dba8fe6fd2ffcbebdbf4049"
+checksum = "4c61a58bdc092eb91bc2b8753f82109b0a317b892cc74da6e56141375da9326b"
 dependencies = [
  "ahash",
  "bytecount",
  "data-encoding",
  "email_address",
  "fancy-regex",
- "getrandom 0.3.4",
  "itoa",
  "jsonschema-graph",
  "jsonschema-regex",
@@ -1472,9 +1469,9 @@ dependencies = [
 
 [[package]]
 name = "jsonschema-graph"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b933a381d46fa64864c0f9ed8655bb9d57def0cd41345002e03364fca17f731"
+checksum = "ad5e5b98294f58c524d65562fed8c6d50c6326f4d85bccebe2407e96a004a393"
 dependencies = [
  "ahash",
  "jsonschema-value",
@@ -1484,22 +1481,21 @@ dependencies = [
 
 [[package]]
 name = "jsonschema-regex"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "723d58cb08051f479662f756ae2ed535afd0314bcc0381631f5a863c7d4268ed"
+checksum = "f85528c391db0b0197f06b8ebae6e75896619651f94af94d0328488bbda0cad5"
 dependencies = [
  "regex-syntax",
 ]
 
 [[package]]
 name = "jsonschema-value"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3bf0874ee12e88106e6ff7e09563af209e45a16deca387eac7cd54e30345cbe5"
+checksum = "2a339befdd8d68a7f4c4d0a68cd31daf31808a292395a9a48d193c7cd02fa066"
 dependencies = [
  "ahash",
  "bytecount",
- "getrandom 0.3.4",
  "memchr",
  "num-traits",
  "serde_json",
@@ -1529,10 +1525,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "libsqlite3-sys"
-version = "0.37.0"
+name = "libredox"
+version = "0.1.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1f111c8c41e7c61a49cd34e44c7619462967221a6443b0ec299e0ac30cfb9b1"
+checksum = "61ff90caf6077a803a240f62fdbe88645a890bbca49ef8174c3cb0404362171d"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "libsqlite3-sys"
+version = "0.40.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
 dependencies = [
  "pkg-config",
  "vcpkg",
@@ -1693,6 +1698,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "objc2-core-foundation"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536"
+dependencies = [
+ "bitflags",
+]
+
+[[package]]
+name = "objc2-system-configuration"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7216bd11cbda54ccabcab84d523dc93b858ec75ecfb3a7d89513fa22464da396"
+dependencies = [
+ "objc2-core-foundation",
 ]
 
 [[package]]
@@ -2078,13 +2101,12 @@ dependencies = [
 
 [[package]]
 name = "referencing"
-version = "0.65.0"
+version = "0.66.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78ac21c72f1472ef75c8e9dda4102edc47b74103543e22244bacd186f1e117a2"
+checksum = "cfcf808dd79a497cf7fac45f1035de324b0a5e2b1da251f63bc7aef1590e6fd5"
 dependencies = [
  "ahash",
  "fluent-uri",
- "getrandom 0.3.4",
  "hashbrown 0.17.1",
  "itoa",
  "micromap",
@@ -2179,9 +2201,9 @@ dependencies = [
 
 [[package]]
 name = "rullst"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae4946662802d83439687469491e2942e093376dc191cbfc4598949e5986149a"
+checksum = "e96eef8dd161f362b39c876e94827ed7107599e1c665c8568d1aeb382071a403"
 dependencies = [
  "async-trait",
  "axum",
@@ -2212,9 +2234,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-auth"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c16d99e323d81f4956999f596c6a8da9b843af281e378b8f7fcd7ad8b7c2ce50"
+checksum = "9bf130f203d3a5d2a243abb685c9fa54f2af263e3822d45316ff9296a975569c"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -2228,7 +2250,7 @@ dependencies = [
  "rullst-core",
  "serde",
  "serde_json",
- "sha2 0.11.0",
+ "sha2",
  "subtle",
  "thiserror",
  "tokio",
@@ -2241,9 +2263,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-capital"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cfdbb6e8f86d9e9a46926a18a8696f4296a2601f3927e6d9fb24e9cd453046a4"
+checksum = "caf8e9d062bf4c67fd7086a8b5cc4444ee392e61aaa503d67d1b32a7a626e082"
 dependencies = [
  "async-trait",
  "axum",
@@ -2255,7 +2277,7 @@ dependencies = [
  "rullst-core",
  "serde",
  "serde_json",
- "sha2 0.11.0",
+ "sha2",
  "subtle",
  "thiserror",
  "tokio",
@@ -2263,9 +2285,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-core"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95dce99fd59a9c5eae5b92b58d34b35671159a58d80e679988e4a52591745b17"
+checksum = "4dfd6f37997466ca722181a9d9b218db748937273ec37fc911cba5e690c013d3"
 dependencies = [
  "async-trait",
  "axum",
@@ -2275,7 +2297,10 @@ dependencies = [
  "futures-util",
  "http",
  "http-body",
+ "hyper",
+ "hyper-util",
  "jiff",
+ "libc",
  "libloading",
  "rand 0.10.2",
  "rullst-macros",
@@ -2284,7 +2309,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_urlencoded",
- "sha2 0.11.0",
+ "sha2",
  "sqlx",
  "subtle",
  "thiserror",
@@ -2297,6 +2322,7 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-subscriber",
+ "typeid",
  "uuid",
  "validator",
  "wasm-bindgen-futures",
@@ -2306,9 +2332,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-macros"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50d1bcee5fb3effc01be16a6cfd3a972a21399c29f20deee3afaebedde2fab17"
+checksum = "4b824683bc38f09f930517a36851d60e7e0e53d0c957e07d2a40a6642b7871f1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2318,30 +2344,31 @@ dependencies = [
 
 [[package]]
 name = "rullst-mail"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23e167bafe9a838e110a9f0deb79b6995aed595ddf6248d595cf178abcf2c889"
+checksum = "ee194c0cdd02bd0876fdb6c5eb27e3a7388eb16fa1082b2eecca4feba09b1157"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
  "hmac",
  "idna",
  "jiff",
+ "rand 0.10.2",
  "reqwest",
  "rullst-core",
  "secrecy",
  "serde",
  "serde_json",
- "sha2 0.11.0",
+ "sha2",
  "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "rullst-nexus"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2f2a79f9b0df20076e336752fb9b84d6cab704a89c6905b9ba0a70967ebd1b97"
+checksum = "5adfeade591d3b8f66ff9b71ab3a0090d83f4f928529090997e9c139d8347f12"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2360,9 +2387,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-orm"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51fce668f8e3c4ca8853b89df3075cdc85918ace0991691484b043e4f48aefc6"
+checksum = "f57098961c01b1de17c8636080641e8af2242cb84914cd2352131f5a7e1c65f5"
 dependencies = [
  "aes-gcm",
  "async-stream",
@@ -2387,9 +2414,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-orm-macros"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9678f8ba0255f14a252dbf02513196e886da5123e35fc598824e441b5d842df1"
+checksum = "fb4a376b1ba1bf4be73af5c355ca09f73afb710669fb25d033938c974397cd41"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2398,11 +2425,12 @@ dependencies = [
 
 [[package]]
 name = "rullst-security"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d357b1287b934f747ecf2a3c23bc408c6f92e7fae91efba8ce70576f29651c8e"
+checksum = "ee10a7d9d76f097f78ecfa5a1abc02b82ffeebe65315831f2d8875049e11a696"
 dependencies = [
  "aes-gcm",
+ "aho-corasick",
  "ammonia",
  "axum",
  "base64 0.23.1",
@@ -2417,7 +2445,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha1 0.11.0",
- "sha2 0.11.0",
+ "sha2",
  "subtle",
  "thiserror",
  "tokio",
@@ -2429,9 +2457,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-studio"
-version = "13.1.0-rc.1"
+version = "13.1.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f8798a3aaa8ddceabdb1c6a547aeece75b81eae3cc3d0754b666bde1d6320a4"
+checksum = "96fc6ca78a6c446a02f7d91c72ea7c0bdba02a094077fcb41cf745aa70babaea"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2445,7 +2473,7 @@ dependencies = [
  "rullst-orm",
  "serde",
  "serde_json",
- "sha2 0.11.0",
+ "sha2",
  "sqlx",
  "tokio",
  "tokio-stream",
@@ -2571,7 +2599,7 @@ dependencies = [
  "rullst-security",
  "serde",
  "serde_json",
- "sha2 0.11.0",
+ "sha2",
  "sqlx",
  "tokio",
  "tracing",
@@ -2742,17 +2770,6 @@ dependencies = [
 
 [[package]]
 name = "sha2"
-version = "0.10.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
-dependencies = [
- "cfg-if",
- "cpufeatures 0.2.17",
- "digest 0.10.7",
-]
-
-[[package]]
-name = "sha2"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "446ba717509524cb3f22f17ecc096f10f4822d76ab5c0b9822c5f9c284e825f4"
@@ -2845,9 +2862,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "378620ccc25c62c89d8be1c819e76a88d59bdcc3304733330788948e619bfd71"
+checksum = "edb1dddfbdfe5fb99dba0541a87b2edb8adbd59e45815db22d32d4fbbb8813dd"
 dependencies = [
  "sqlx-core",
  "sqlx-macros",
@@ -2858,9 +2875,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-core"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05b44e85bf579a8eeb4ceaa77a3a523baf2bf0e9bac7e40f405d537b5d2d5ccb"
+checksum = "c08f9787cc5aff062567dea2205f8ae37a617b04342633ab4f74944858ea6072"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -2882,7 +2899,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
  "smallvec",
  "thiserror",
  "time",
@@ -2895,9 +2912,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-macros"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd2b84f2bc39a5705ef27ec785a11c934a41bbd4a24941e257927cddc26b60bf"
+checksum = "bf62c58a1e7fd6031ee684eee21d07572f5aebe71c273a01ae4f04eeeba47c47"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2908,9 +2925,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-macros-core"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fb8d96de5fdc85a5c4ec813432b523ec637e80ba98f046555f75f7908ddac7c3"
+checksum = "c1ff75c9d609ac84aa8a3e0d92b5c0c54bf541a7f70db492fb40c9a4bea792c8"
 dependencies = [
  "cfg-if",
  "dotenvy",
@@ -2921,7 +2938,7 @@ dependencies = [
  "quote",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2",
  "sqlx-core",
  "sqlx-mysql",
  "sqlx-postgres",
@@ -2933,9 +2950,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-mysql"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "90b8020fe17c5f2c245bfa2505d7ef59c5604839527c740266ad2214acebea27"
+checksum = "19eeb93b96eb10a3a59dfb436f3daf87d2fc41168ed9e9dc153ec8257dd6a761"
 dependencies = [
  "bitflags",
  "byteorder",
@@ -2951,7 +2968,7 @@ dependencies = [
  "percent-encoding",
  "serde",
  "sha1 0.11.0",
- "sha2 0.11.0",
+ "sha2",
  "sqlx-core",
  "thiserror",
  "time",
@@ -2960,9 +2977,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-postgres"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "87a2bdd6e83f6b3ea525ca9fee568030508b58355a43d0b2c1674d5f79dcd65e"
+checksum = "b0e9e02f764a1fe640eeefc8eb33eeddd274204654ec9f2db8ff851a1dee2364"
 dependencies = [
  "atoi",
  "base64 0.22.1",
@@ -2984,7 +3001,7 @@ dependencies = [
  "rand 0.10.2",
  "serde",
  "serde_json",
- "sha2 0.11.0",
+ "sha2",
  "smallvec",
  "sqlx-core",
  "stringprep",
@@ -2996,9 +3013,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-sqlite"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "488e99c397a62007e4229aec669a179816339afc6d2620ca6fa420dbee2e982c"
+checksum = "88b6b78a34ddcb1db4046d462db8f79cee811019d7297b99fca8fac5de26672e"
 dependencies = [
  "atoi",
  "flume",
@@ -3512,6 +3529,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "typeid"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c"
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3846,6 +3869,12 @@ name = "whoami"
 version = "2.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "626c4bac6755d76ffc12cb01b2eac751db1996b9e0041de9aa02c8c211ddc82c"
+dependencies = [
+ "libc",
+ "libredox",
+ "objc2-system-configuration",
+ "web-sys",
+]
 
 [[package]]
 name = "winapi-util"

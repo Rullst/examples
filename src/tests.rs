@@ -123,7 +123,7 @@ fn every_page_renders_without_retired_feature_names() {
         for path in paths {
             let (status, body) = send(&app, Request::get(path).body(Body::empty()).unwrap()).await;
             assert_eq!(status, StatusCode::OK, "{path}");
-            assert!(body.contains("13.1.0-rc.1"), "{path} names the version");
+            assert!(body.contains("13.1.0-rc.2"), "{path} names the version");
             for name in RETIRED_NAMES {
                 assert!(!body.contains(name), "{path} mentions {name}");
             }
