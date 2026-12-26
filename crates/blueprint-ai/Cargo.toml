@@ -7,9 +7,9 @@ publish = false
 [dependencies]
 ammonia = "4.2.4"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
-rullst-ai = "=13.1.0-rc.2"
-rullst-core = { version = "=13.1.0-rc.2", default-features = false }
-rullst-nexus = { version = "=13.1.0-rc.2", default-features = false }
+rullst-ai = "=13.1.0"
+rullst-core = { version = "=13.1.0", default-features = false }
+rullst-nexus = { version = "=13.1.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_urlencoded = "0.7"
 tokio = { version = "1", features = ["sync", "time"] }

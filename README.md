@@ -2,8 +2,8 @@
 
 # 🦀 Rullst Framework — Official Showcase & Blueprints
 
-[![Rullst Version](https://img.shields.io/badge/rullst-v13.1.0--rc.2-orange.svg?style=flat-square&logo=rust)](https://crates.io/crates/rullst)
-[![cargo-rullst](https://img.shields.io/badge/cargo--rullst-v13.1.0--rc.2-blue.svg?style=flat-square&logo=rust)](https://crates.io/crates/cargo-rullst)
+[![Rullst Version](https://img.shields.io/badge/rullst-v13.1.0-orange.svg?style=flat-square&logo=rust)](https://crates.io/crates/rullst)
+[![cargo-rullst](https://img.shields.io/badge/cargo--rullst-v13.1.0-blue.svg?style=flat-square&logo=rust)](https://crates.io/crates/cargo-rullst)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![OCI Container Ready](https://img.shields.io/badge/container-cargo--chef-blueviolet.svg?style=flat-square&logo=podman)](Containerfile)
 [![Caddy SSL](https://img.shields.io/badge/proxy-caddy_auto_https-00ADD8.svg?style=flat-square&logo=caddy)](Caddyfile)
@@ -11,7 +11,7 @@
 [![Live LMS Academy](https://img.shields.io/badge/live_lms-azure_container_apps-047857.svg?style=flat-square&logo=microsoftazure)](https://lms.rullst.win/)
 [![Live Portfolio](https://img.shields.io/badge/live_portfolio-azure_container_apps-7C3AED.svg?style=flat-square&logo=microsoftazure)](https://portfolio.rullst.win/)
 
-**Rullst Showcase & Blueprints — Showcase, Portfolio, SaaS & LMS Academy on Rullst `v13.1.0-rc.2`.**
+**Rullst Showcase & Blueprints — Showcase, Portfolio, SaaS & LMS Academy on Rullst `v13.1.0`.**
 
 [![Join Discord](https://img.shields.io/badge/Join_our_community-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/2ntKFtsSjw)
 
@@ -33,11 +33,11 @@ example is also governed by the engineering
 
 Welcome to the official showcase and blueprints repository for the **Rullst Framework**. This repository demonstrates how to architect, build, and deploy production-grade, sovereign web applications in pure Rust without JavaScript framework lock-in.
 
-This monorepository contains four live cloud applications, all on **Rullst `v13.1.0-rc.2`**, with the SaaS blueprint deliberately split into staging and production deployments:
-1. **🌐 Rullst Showcase App (`v13.1.0-rc.2`):** Server rendering with `html!` and htmx, the ORM's Active Record and repository queries, the security baseline (CSRF, secure headers, WAF) and `rullst-security` runtime defences, the `rullst-ai` prompt guardrail, Capital one-off checkouts with the Stripe and InfinitePay mocks, and Nexus and Studio.
-2. **🎓 Rullst Academy (LMS Blueprint, `v13.1.0-rc.2`):** A full-featured, real-world educational platform with 13 SQLite migrations, course catalog, Argon2 authentication, monotonic lesson progress tracking, quizzes, certifications, and integrated **Nexus Admin CMS** + **Studio Dev Cockpit**.
-3. **💼 Rullst Portfolio Blueprint (`v13.1.0-rc.2`):** An ultra-fast, modern developer portfolio featuring dark glassmorphic UI, HTMX SSR, project showcase, experience timeline, skills matrix, and **Nexus Admin CMS**.
-4. **🚀 Rullst SaaS Blueprint (`v13.1.0-rc.2`):** An audited one-time Stripe checkout with separate
+This monorepository contains four live cloud applications, all on **Rullst `v13.1.0`**, with the SaaS blueprint deliberately split into staging and production deployments:
+1. **🌐 Rullst Showcase App (`v13.1.0`):** Server rendering with `html!` and htmx, the ORM's Active Record and repository queries, the security baseline (CSRF, secure headers, WAF) and `rullst-security` runtime defences, the `rullst-ai` prompt guardrail, Capital one-off checkouts with the Stripe and InfinitePay mocks, and Nexus and Studio.
+2. **🎓 Rullst Academy (LMS Blueprint, `v13.1.0`):** A full-featured, real-world educational platform with 13 SQLite migrations, course catalog, Argon2 authentication, monotonic lesson progress tracking, quizzes, certifications, and integrated **Nexus Admin CMS** + **Studio Dev Cockpit**.
+3. **💼 Rullst Portfolio Blueprint (`v13.1.0`):** An ultra-fast, modern developer portfolio featuring dark glassmorphic UI, HTMX SSR, project showcase, experience timeline, skills matrix, and **Nexus Admin CMS**.
+4. **🚀 Rullst SaaS Blueprint (`v13.1.0`):** An audited one-time Stripe checkout with separate
    sandbox and live databases, provider objects, secrets, entitlements,
    downloadable artifacts, certificates, transactional email, refunds and
    reconciliation.
@@ -58,16 +58,16 @@ Explore all four public Rullst showcases below. The three applications in this r
 
 | Application | Rullst Version | Live Public URL | Key Features | Admin / Cockpit |
 | :--- | :--- | :--- | :--- | :--- |
-| **🌐 Rullst Showcase** | `v13.1.0-rc.2` | [showcase.rullst.win](https://showcase.rullst.win) | `html!` + htmx, Active Record & repository, security baseline, AI guardrail, Capital mocks, optional Groq assistant | 🛡️ **Nexus Admin:** [/nexus](https://showcase.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://showcase.rullst.win/studio)<br>*(Sandbox User: `rullst_demo` / Pass: `RullstDemoAccess2026!`)*<br>🤖 **Groq AI:** GPT-OSS 120B & Prompt Shield<br>📖 [Showcase Guide](docs/showcase-nexus-studio-ai-guide.md) |
-| **🎓 LMS Academy** | `v13.1.0-rc.2` | [lms.rullst.win](https://lms.rullst.win) | Courses, Real Argon2 Auth, Lesson Player, Quizzes, Certificates | 🛡️ **Nexus Admin:** [/nexus](https://lms.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://lms.rullst.win/studio)<br>*(Uses the same platform login; public demo tools show a read-only catalog preview)* |
-| **💼 Portfolio** | `v13.1.0-rc.2` | [portfolio.rullst.win](https://portfolio.rullst.win/) | Dark Glassmorphic UI, HTMX SSR, Project Showcase, Experience Timeline | 🛡️ **Nexus Admin:** [/nexus](https://portfolio.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://portfolio.rullst.win/studio)<br>*(Sandbox User: `rullst_demo` / Pass: `RullstDemoAccess2026!`)*<br>📖 [Portfolio Guide](docs/BLUEPRINT_PORTFOLIO.md) |
-| **🚀 SaaS** | `v13.1.0-rc.2` | [saas.rullst.win](https://saas.rullst.win) | Audited Stripe one-time checkout (staging sandbox + live production) | — |
+| **🌐 Rullst Showcase** | `v13.1.0` | [showcase.rullst.win](https://showcase.rullst.win) | `html!` + htmx, Active Record & repository, security baseline, AI guardrail, Capital mocks, optional Groq assistant | 🛡️ **Nexus Admin:** [/nexus](https://showcase.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://showcase.rullst.win/studio)<br>*(Sandbox User: `rullst_demo` / Pass: `RullstDemoAccess2026!`)*<br>🤖 **Groq AI:** GPT-OSS 120B & Prompt Shield<br>📖 [Showcase Guide](docs/showcase-nexus-studio-ai-guide.md) |
+| **🎓 LMS Academy** | `v13.1.0` | [lms.rullst.win](https://lms.rullst.win) | Courses, Real Argon2 Auth, Lesson Player, Quizzes, Certificates | 🛡️ **Nexus Admin:** [/nexus](https://lms.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://lms.rullst.win/studio)<br>*(Uses the same platform login; public demo tools show a read-only catalog preview)* |
+| **💼 Portfolio** | `v13.1.0` | [portfolio.rullst.win](https://portfolio.rullst.win/) | Dark Glassmorphic UI, HTMX SSR, Project Showcase, Experience Timeline | 🛡️ **Nexus Admin:** [/nexus](https://portfolio.rullst.win/nexus)<br>🚀 **Studio:** [/studio](https://portfolio.rullst.win/studio)<br>*(Sandbox User: `rullst_demo` / Pass: `RullstDemoAccess2026!`)*<br>📖 [Portfolio Guide](docs/BLUEPRINT_PORTFOLIO.md) |
+| **🚀 SaaS** | `v13.1.0` | [saas.rullst.win](https://saas.rullst.win) | Audited Stripe one-time checkout (staging sandbox + live production) | — |
 
 ---
 
 ## 🌐 The Showcase App (repository root)
 
-The root crate is the public showcase of Rullst `13.1.0-rc.2`. Each page uses the
+The root crate is the public showcase of Rullst `13.1.0`. Each page uses the
 framework's real APIs, and its tests check every page and form through the same
 security baseline the server applies.
 
@@ -119,13 +119,13 @@ The **LMS Blueprint** is a full production-grade application generated via `carg
 
 ## 💳 The SaaS Payment Blueprint (`blueprints/saas`)
 
-The audited SaaS example (`Rullst v13.1.0-rc.2`) is published in two deliberately isolated
+The audited SaaS example (`Rullst v13.1.0`) is published in two deliberately isolated
 environments: [permanent Stripe sandbox](https://saas-staging.rullst.win) and
 [customer-facing production](https://saas.rullst.win). **Rullst Capital `13.0.0-alpha.1`**
 permanently removed the 9 deprecated v12 adapters (`Paddle`, `Lemon Squeezy`, `Polar`, `Razorpay`, `Mercado Pago`, `Alipay`, `Coinbase Commerce`, `PicPay`, `Wise`) and the Brazilian NFS-e fiscal module, retaining **only `StripeProvider` and `InfinitePayProvider`** (one-off links on InfinitePay's public Checkout API). In the same release, `rullst-mail` kept **only Resend, AWS SES, SendPulse, and SMTP**. This example enables an application-owned Stripe
 one-time path after a server-side Price check; InfinitePay remains disabled here as a
 report/roadmap entry until a full hosted-link + webhook reconciliation contract is audited.
-Current Capital `v13.1.0-rc.2` capability boundaries are shown directly in its UI.
+Current Capital `v13.1.0` capability boundaries are shown directly in its UI.
 
 Payments remain disabled by default in source. Staging uses Stripe test data;
 production uses separate live credentials and can create a real charge. The two
@@ -162,11 +162,11 @@ The LMS serves a web app manifest (`/manifest.webmanifest`), so supported browse
 
 ## 📦 Blueprints Catalog (`cargo-rullst`)
 
-This showcase serves as the companion guide to the official scaffolds generated by the `cargo-rullst` CLI tool (`v13.1.0-rc.2`):
+This showcase serves as the companion guide to the official scaffolds generated by the `cargo-rullst` CLI tool (`v13.1.0`):
 
 ```bash
-# 1. Install the official CLI (v13.1.0-rc.2)
-cargo install cargo-rullst --version =13.1.0-rc.2 --locked
+# 1. Install the official CLI (v13.1.0)
+cargo install cargo-rullst --version 13.1.0 --locked
 
 # 2. Scaffold official v13 starters (Blank, API, SaaS):
 cargo rullst new my-saas --blueprint saas   # SaaS auth, billing models and Capital adapters; audit live operations before use
@@ -175,7 +175,7 @@ cargo rullst new my-app  --blueprint blank  # Minimal, pure high-performance ske
 ```
 
 > [!NOTE]
-> Since `13.0.0-alpha.4`, `cargo rullst new` scaffolds `blank`, `api`, and `saas` starters. Complete applications such as **LMS (`blueprints/lms`)** and **Portfolio (`blueprints/portfolio`), both upgraded to `v13.1.0-rc.2`,** are maintained directly in this repository.
+> Since `13.0.0-alpha.4`, `cargo rullst new` scaffolds `blank`, `api`, and `saas` starters. Complete applications such as **LMS (`blueprints/lms`)** and **Portfolio (`blueprints/portfolio`), both upgraded to `v13.1.0`,** are maintained directly in this repository.
 
 ---
 

@@ -6,7 +6,7 @@ rust-version = "1.96.0"
 
 [dependencies]
 blueprint-ai = { path = "../../crates/blueprint-ai" }
-rullst = { version = "=13.1.0-rc.2", default-features = false, features = ["orm", "strict-sqlite", "studio", "nexus", "auth", "ai"] }
+rullst = { version = "=13.1.0", default-features = false, features = ["orm", "strict-sqlite", "studio", "nexus", "auth", "ai"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1.0", features = ["full"] }
@@ -14,10 +14,10 @@ tracing = "0.1"
 tracing-subscriber = "0.3"
 base64 = "0.22"
 getrandom = "0.4"
-rullst-orm = { version = "=13.1.0-rc.2", features = ["strict-sqlite"] }
+rullst-orm = { version = "=13.1.0", features = ["strict-sqlite"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "sqlite", "derive"] }
-rullst-auth = { version = "=13.1.0-rc.2" }
-rullst-security = { version = "=13.1.0-rc.2" }
+rullst-auth = { version = "=13.1.0" }
+rullst-security = { version = "=13.1.0" }
 
 [dev-dependencies]
 tower = { version = "0.5", default-features = false, features = ["util"] }
@@ -30,17 +30,3 @@ web-sys = { version = "0.3", features = ["Document", "Element", "EventTarget", "
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("redis"))'] }
 
 [workspace]
-
-# Teste da versão antes de publicar; sai quando a 13.1.0 estiver no crates.io.
-[patch.crates-io]
-rullst = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-ai = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-auth = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-capital = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-core = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-macros = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-nexus = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-orm = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-orm-macros = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-security = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-studio = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }

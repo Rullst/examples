@@ -732,7 +732,7 @@ fn render_content(projects: &[Project], experiences: &[Experience]) -> Markup {
             { render_sandbox_access() }
             <section id="built-with-rullst" class="framework-callout" aria-label="Built with Rullst">
                 <span class="showcase-badge">"Rullst Portfolio Showcase"</span>
-                <h2>"Built entirely with Rullst v13.1.0-rc.2"</h2>
+                <h2>"Built entirely with Rullst v13.1.0"</h2>
                 <div class="engine-badge">"cargo rullst new Portfolio Selected"</div>
                 <p>"From the public portfolio to Nexus, Studio, and Generative AI integration: explore what you can build with the Rullst framework."</p>
                 <a href="https://rullst.win" rel="noreferrer">"Explore Rullst →"</a>

@@ -357,6 +357,10 @@ and free-text fields with `[security] waf_body_exempt_fields`. The direct
 and `rullst::routing::AxumRouter` replace it. The upgrade itself found no new
 framework error.
 
+**Status in 13.1.0 (26/12/2026):** the four applications use the published
+packages. `cargo rullst upgrade --dry-run --from 13.1.0-rc.2` reports no required
+change in any of them and found no new framework error.
+
 Already reported upstream and only referenced here:
 
 - Rullst #1006: the upgrade report links the 12.1.0 section of the v13
