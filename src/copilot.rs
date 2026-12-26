@@ -19,7 +19,7 @@ pub struct ShowcaseChatPayload {
     pub message: String,
 }
 
-const SYSTEM_PROMPT: &str = r#"You are the assistant of the Rullst Showcase (showcase.rullst.win), a public demo application built with the Rullst web framework for Rust, version 13.1.0-rc.2 (the second release candidate of 13.1).
+const SYSTEM_PROMPT: &str = r#"You are the assistant of the Rullst Showcase (showcase.rullst.win), a public demo application built with the Rullst web framework for Rust, version 13.1.0.
 
 Reply only in the language of the user's latest message; if it is ambiguous, use English. Keep answers short and well formatted.
 
@@ -82,7 +82,7 @@ const TOPICS: &[(&[&str], &str)] = &[
     ),
 ];
 
-const OVERVIEW: &str = "<p>This showcase runs on <strong>Rullst 13.1.0-rc.2</strong>. Its pages cover the ORM (<a href=\"/\">stories</a> and <a href=\"/posts/repository\">repository queries</a>), <a href=\"/ui\">html! and htmx</a>, <a href=\"/security-demo\">security</a>, the <a href=\"/ai-assistant\">AI guardrail</a> and <a href=\"/pricing\">Capital checkouts</a>, plus Nexus and Studio.</p>";
+const OVERVIEW: &str = "<p>This showcase runs on <strong>Rullst 13.1.0</strong>. Its pages cover the ORM (<a href=\"/\">stories</a> and <a href=\"/posts/repository\">repository queries</a>), <a href=\"/ui\">html! and htmx</a>, <a href=\"/security-demo\">security</a>, the <a href=\"/ai-assistant\">AI guardrail</a> and <a href=\"/pricing\">Capital checkouts</a>, plus Nexus and Studio.</p>";
 
 fn bubble(content: Markup) -> Markup {
     html! {

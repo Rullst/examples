@@ -1,6 +1,6 @@
-# Rullst SaaS blueprint: audited test and live checkout (`v13.1.0-rc.2`)
+# Rullst SaaS blueprint: audited test and live checkout (`v13.1.0`)
 
-This Rullst `13.1.0-rc.2` example separates three concerns that the public Showcase
+This Rullst `13.1.0` example separates three concerns that the public Showcase
 must not blur:
 
 - the Showcase is a public, deterministic adapter catalogue;

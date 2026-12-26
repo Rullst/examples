@@ -1,6 +1,6 @@
 [package]
 name = "rullst-blog-example"
-version = "13.1.0-rc.2"
+version = "13.1.0"
 authors = ["Rullst Core Team"]
 edition = "2024"
 rust-version = "1.96"
@@ -8,12 +8,12 @@ publish = false
 autobins = false
 default-run = "rullst-blog-example"
 license = "MIT"
-description = "Official showcase application of the Rullst framework (Rullst 13.1.0-rc.2)."
+description = "Official showcase application of the Rullst framework (Rullst 13.1.0)."
 
 [dependencies]
 blueprint-ai = { path = "crates/blueprint-ai" }
-rullst = { version = "=13.1.0-rc.2", default-features = false, features = ["orm", "strict-sqlite", "security", "studio", "nexus", "ai", "capital"] }
-rullst-orm = { version = "=13.1.0-rc.2", default-features = false, features = ["strict-sqlite"] }
+rullst = { version = "=13.1.0", default-features = false, features = ["orm", "strict-sqlite", "security", "studio", "nexus", "ai", "capital"] }
+rullst-orm = { version = "=13.1.0", default-features = false, features = ["strict-sqlite"] }
 serde = { version = "1.0", features = ["derive"] }
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
@@ -27,17 +27,3 @@ tower = { version = "0.5", features = ["util"] }
 [[bin]]
 name = "rullst-blog-example"
 path = "src/main.rs"
-
-# Teste da versão antes de publicar; sai quando a 13.1.0 estiver no crates.io.
-[patch.crates-io]
-rullst = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-ai = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-auth = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-capital = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-core = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-macros = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-nexus = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-orm = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-orm-macros = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-security = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }
-rullst-studio = { git = "https://github.com/Rullst/Rullst", rev = "78802bd56e92ff169f566ca5f6c8fe250df7460c" }

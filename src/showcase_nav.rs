@@ -4,7 +4,7 @@ use rullst::html;
 use rullst::html::Markup;
 
 /// The Rullst release this showcase is built with.
-pub const RULLST_VERSION: &str = "13.1.0-rc.2";
+pub const RULLST_VERSION: &str = "13.1.0";
 
 const DISCORD_URL: &str = "https://discord.gg/2ntKFtsSjw";
 const SHOWCASES: &[(&str, &str)] = &[

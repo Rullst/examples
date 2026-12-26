@@ -46,7 +46,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.3",
  "once_cell",
  "serde",
@@ -2202,8 +2201,9 @@ dependencies = [
 
 [[package]]
 name = "rullst"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e52ba1847d76b88d9bd128be8da8bbda53ee5e89b58fa1042bf6ae5d6ff9a5bf"
 dependencies = [
  "async-trait",
  "axum",
@@ -2234,8 +2234,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-auth"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff3078ee9206ec2f57cdf1a4dcb128fb9fc6b8ff37a1eb0375cdee47b8a65b71"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -2262,8 +2263,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-capital"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c8c6a8a868b55d6567c4d336245967765040950870d6b99f511efd3aee2bad9"
 dependencies = [
  "async-trait",
  "axum",
@@ -2284,8 +2286,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-core"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9f10def6a5fc8fb841cb52e1f6a156d9a9c77631fef0500524f125d8b1212a23"
 dependencies = [
  "async-trait",
  "axum",
@@ -2330,8 +2333,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-macros"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "881827f16b3c2d329f0256f4f090a2c1464c717de22aea135de1b161dd0cee6f"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2341,8 +2345,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-mail"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0f92c8fe0a9e3d7c473ee2fc5d70f7aed275e79d566420eeebe19d421ed6b88a"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2362,8 +2367,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-nexus"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b59ac7a0fc9f66563f9b117405331382b04df362c8545fb2c678d1611f10ce9e"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2382,8 +2388,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-orm"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e575555fef7362d626c3839165ba851249c617b28049e871a06ca49ae5ac2f6"
 dependencies = [
  "aes-gcm",
  "async-stream",
@@ -2408,8 +2415,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-orm-macros"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c60313b76edf9f28b62ef6557f09fed1ec9dc1e1ecf696c44abd001e3bc6a618"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2418,8 +2426,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-security"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b45d66596a234e1d90f1d736190532eb99f3e9495a9618d6cf4f4ec2a2222b3e"
 dependencies = [
  "aes-gcm",
  "aho-corasick",
@@ -2449,8 +2458,9 @@ dependencies = [
 
 [[package]]
 name = "rullst-studio"
-version = "13.1.0-rc.2"
-source = "git+https://github.com/Rullst/Rullst?rev=78802bd56e92ff169f566ca5f6c8fe250df7460c#78802bd56e92ff169f566ca5f6c8fe250df7460c"
+version = "13.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2ff4eae729cd1fb98e0bb6937d55eb2fa9db03903fd53d95c78deb70f1175ac"
 dependencies = [
  "axum",
  "base64 0.23.1",

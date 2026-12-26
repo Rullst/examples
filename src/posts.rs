@@ -80,8 +80,7 @@ fn overview() -> Markup {
         <section class="card">
             <h1 class="card-title">"Rullst " {RULLST_VERSION} " showcase"</h1>
             <p class="lead">
-                "Every page of this application runs on Rullst " {RULLST_VERSION} ", the first release candidate
-                of 13.1. It is server-rendered with the " <code>"html!"</code> " macro and htmx, stores its data
+                "Every page of this application runs on Rullst " {RULLST_VERSION} ". It is server-rendered with the " <code>"html!"</code> " macro and htmx, stores its data
                 in SQLite through the Rullst ORM, and is served by Rullst's " <code>Server</code> ", which applies
                 the CSRF check, the secure headers and, in staging and production, the WAF to every request."
             </p>
